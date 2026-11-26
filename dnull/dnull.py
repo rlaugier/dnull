@@ -531,7 +531,7 @@ class DN_FOV_diam_gau_rad(zdx.Base):
         self.offset = jp.asarray(ni_fov.data_table["OFFSETS"], dtype=float)
 
     @classmethod
-    def from_diameter(cls, D, lambs):
+    def from_diameter(cls, D, lambs, n):
         """
             Create a dn_fov object from a collector diameter
         
@@ -543,7 +543,7 @@ class DN_FOV_diam_gau_rad(zdx.Base):
         base_header = niio.NI_FOV_DEFAULT_HEADER.copy()
         base_header["HIERARCH NIFITS FOV_TELDIAM"] = D
         myni_fov = niio.NI_FOV.simple_from_header(header=base_header,
-                                                    lamb=lambs)
+                                                    lamb=lambs, n)
         return cls(ni_fov=myni_fov)
         
 
@@ -1353,7 +1353,7 @@ class DN_OffsetPhasor(zdx.Base):
         piston = jp.zeros((n_inputs,))
         pointing = jp.zeros((n_inputs,))
         if fov_obj is None:
-            fov_obj = DN_FOV_diam_gau_rad.from_diameter(D,lambs)
+            fov_obj = DN_FOV_diam_gau_rad.from_diameter(D, lambs, n=mydn.n_frames)
         myobj = cls(piston=piston,
                     pointing=pointing,
                     fov_obj=fov_obj)
@@ -1739,7 +1739,7 @@ class DN_Observation(zdx.Base):
         return KI
 
 
-    def get_all_outs(self,sourcelist,
+    def get_all_flux(self,sourcelist,
                         kernels=False):
         """
         Compute the transmission map for an array of coordinates. The map can be seen
@@ -1775,12 +1775,14 @@ class DN_Observation(zdx.Base):
         
         # this is actually a collecting area
         Es = xs * x_inj[:,:,None,:] * x_mod[:,:,:,None]
+        # preIs is only the instrumental response based on source *position* only
         preIs = self.get_Is(Es)
         irrads = []
         for asource in sourcelist:
             irrad = asource.irradiance(*self.dn_nifits.dn_wavelength.nus_dnus)
             irrads.append(irrad)
         irs = jp.concatenate(irrads, axis=-1)
+        # Contrary to nifits backend, this is an actual I.
         Is = preIs * irs[None,:,None,:]
 
         if kernels:
@@ -1789,7 +1791,7 @@ class DN_Observation(zdx.Base):
         else:
             return self.downsample(Is)
         
-    def get_total_outs(self, sourcelist, kernels=False):
+    def get_total_flux(self, sourcelist, kernels=False):
         """
         Same as `get_all_outs` but sums the contribution of all sources.
         """
