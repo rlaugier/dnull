@@ -12,10 +12,12 @@ Main classes:
   mostly matching the objects of nifits.io objects
   should be mostly manipulated by the methods of DN_NIFITS
 """
+
 from nifits.io import niio
 from nifits import backend
 
 from pathlib import Path
+
 parent = Path(__file__).parent.absolute()
 
 import jax
@@ -31,8 +33,11 @@ from einops import rearrange
 from scipy.stats import ncx2
 
 import sys
+
+
 def getclass(classname):
     return getattr(sys.modules[__name__], classname)
+
 
 import astropy.units as units
 from astropy.units import Quantity
@@ -41,6 +46,7 @@ from astropy.units import Quantity
 class DN_CPX(zdx.Base):
     real: jp.ndarray
     imag: jp.ndarray
+
     def __init__(self, complex_val: jp.complex64):
         self.real = jp.asarray(complex_val.real, dtype=float)
         self.imag = jp.asarray(complex_val.imag, dtype=float)
@@ -55,37 +61,41 @@ class DN_CPX(zdx.Base):
 
     @property
     def angle(self):
-        return jp.angle(self.real + 1j*self.imag)
+        return jp.angle(self.real + 1j * self.imag)
+
     @property
     def cpx(self):
-        return self.real + 1j*self.imag
+        return self.real + 1j * self.imag
+
     @property
     def shape(self):
         return self.real.shape
 
     @classmethod
     def ones(cls, shape):
-        complex_val = jp.ones(shape) + 1j*jp.zeros(shape)
+        complex_val = jp.ones(shape) + 1j * jp.zeros(shape)
         return cls(complex_val)
 
     @classmethod
     def ones_like(cls, example):
-        complex_val = jp.ones_like(example) + 1j*jp.zeros_like(example)
+        complex_val = jp.ones_like(example) + 1j * jp.zeros_like(example)
         return cls(complex_val)
-    
+
     @classmethod
     def zeros(cls, shape):
-        complex_val = jp.zeros(shape) + 1j*jp.zeros(shape)
+        complex_val = jp.zeros(shape) + 1j * jp.zeros(shape)
         return cls(complex_val)
 
     @classmethod
     def zeros_like(cls, example):
-        complex_val = jp.zeros_like(example) + 1j*jp.zeros_like(example)
+        complex_val = jp.zeros_like(example) + 1j * jp.zeros_like(example)
         return cls(complex_val)
+
 
 class DN_CPX_absangle(zdx.Base):
     abs: jp.ndarray
     angle: jp.ndarray
+
     def __init__(self, complex_val: jp.complex64):
         self.abs = jp.asarray(jp.abs(complex_val), dtype=float)
         self.angle = jp.asarray(jp.angle(complex_val), dtype=float)
@@ -104,7 +114,7 @@ class DN_CPX_absangle(zdx.Base):
 
     @property
     def cpx(self):
-        return self.abs * jp.exp(1j*self.angle)
+        return self.abs * jp.exp(1j * self.angle)
 
     @property
     def shape(self):
@@ -112,23 +122,24 @@ class DN_CPX_absangle(zdx.Base):
 
     @classmethod
     def ones(cls, shape):
-        complex_val = jp.ones(shape) + 1j*jp.zeros(shape)
+        complex_val = jp.ones(shape) + 1j * jp.zeros(shape)
         return cls(complex_val)
 
     @classmethod
     def ones_like(cls, example):
-        complex_val = jp.ones_like(example) + 1j*jp.zeros_like(example)
+        complex_val = jp.ones_like(example) + 1j * jp.zeros_like(example)
         return cls(complex_val)
-    
+
     @classmethod
     def zeros(cls, shape):
-        complex_val = jp.zeros(shape) + 1j*jp.zeros(shape)
+        complex_val = jp.zeros(shape) + 1j * jp.zeros(shape)
         return cls(complex_val)
 
     @classmethod
     def zeros_like(cls, example):
-        complex_val = jp.zeros_like(example) + 1j*jp.zeros_like(example)
+        complex_val = jp.zeros_like(example) + 1j * jp.zeros_like(example)
         return cls(complex_val)
+
 
 class DN_WAVELENGTH(zdx.Base):
     """
@@ -148,14 +159,16 @@ class DN_WAVELENGTH(zdx.Base):
       widths.
 
     """
+
     lambs: jp.ndarray
     dlambs: jp.ndarray
     name: str
 
-    def __init__(self, lambs: jp.ndarray, dlambs: jp.ndarray, name:str):
+    def __init__(self, lambs: jp.ndarray, dlambs: jp.ndarray, name: str):
         self.lambs = lambs
         self.dlambs = dlambs
         self.name = name
+
     @classmethod
     def from_nifits(cls, oi_wavelength: niio.OI_WAVELENGTH):
         lambs = jp.asarray(oi_wavelength.lambs, dtype=float)
@@ -169,7 +182,7 @@ class DN_WAVELENGTH(zdx.Base):
     @property
     def nus(self):
         # assert cst.c.unit == units.m/units.s, f"c has units {cst.c.unit}"
-        return cst.c.value/self.lambs
+        return cst.c.value / self.lambs
 
     @property
     def dnus(self):
@@ -184,16 +197,23 @@ class DN_WAVELENGTH(zdx.Base):
 
 class DN_IOTAGS(zdx.Base):
     """
-        IOTAGS
+    IOTAGS
     """
+
     outbright: jp.ndarray
     outdark: jp.ndarray
     outphot: jp.ndarray
     # inpola: np.ndarray
     # outpola: np.ndarray
 
-    def __init__(self, outbright: jp.ndarray, outdark: jp.ndarray, outphot: jp.ndarray,
-                inpola: np.ndarray, outpola: np.ndarray):
+    def __init__(
+        self,
+        outbright: jp.ndarray,
+        outdark: jp.ndarray,
+        outphot: jp.ndarray,
+        inpola: np.ndarray,
+        outpola: np.ndarray,
+    ):
         self.outbright = jp.asarray(outbright, dtype=bool)
         self.outdark = jp.asarray(outdark, dtype=bool)
         self.outphot = jp.asarray(outphot, dtype=bool)
@@ -207,8 +227,14 @@ class DN_IOTAGS(zdx.Base):
         outphot = jp.asarray(ni_iotags.outphot, dtype=bool)
         inpola = np.asarray(ni_iotags.inpola, dtype=str)
         outpola = np.asarray(ni_iotags.outpola, dtype=str)
-        return cls(outbright=outbright, outdark=outdark, outphot=outphot,
-                inpola=inpola, outpola=outpola)
+        return cls(
+            outbright=outbright,
+            outdark=outdark,
+            outphot=outphot,
+            inpola=inpola,
+            outpola=outpola,
+        )
+
 
 class DN_OSWAVELENGTH(zdx.Base):
     """
@@ -232,6 +258,7 @@ class DN_OSWAVELENGTH(zdx.Base):
       widths.
 
     """
+
     lambs: jp.ndarray
     dlambs: jp.ndarray
     name: str
@@ -239,6 +266,7 @@ class DN_OSWAVELENGTH(zdx.Base):
     def __init__(self, lambs: jp.ndarray, dlambs: jp.ndarray, name: str):
         self.dlambs = jp.asarray(dlambs, dtype=float)
         self.name = name
+
     @classmethod
     def from_nifits(cls, ni_oswavelength: niio.NI_OSWAVELENGTH):
         lambs = jp.asarray(ni_oswavelength.lambs, dtype=float)
@@ -249,7 +277,7 @@ class DN_OSWAVELENGTH(zdx.Base):
     @property
     def nus(self):
         # assert cst.c.unit == units.m/units.s, f"c has units {cst.c.unit}"
-        return cst.c.value/self.lambs
+        return cst.c.value / self.lambs
 
     @property
     def dnus(self):
@@ -257,83 +285,102 @@ class DN_OSWAVELENGTH(zdx.Base):
         # return jp.abs(jp.gradient(cst.c.value/self.lambs))
         return cst.c.value / self.lambs**2 * self.dlambs
 
+
 DN_TARGET = niio.OI_TARGET
+
 
 class DN_IOUT(zdx.Base):
     iout: jp.ndarray
     unit: units.Unit
 
-    def __init__(self, iout:jp.ndarray,
-                    unit:units.Unit):
+    def __init__(self, iout: jp.ndarray, unit: units.Unit):
         self.iout = jp.asarray(iout, dtype=float)
         self.unit = unit
+
     @classmethod
     def from_nifits(cls, ni_iout: niio.NI_IOUT):
         iout = jp.asarray(ni_iout.iout, dtype=float)
         unit = ni_iout.unit
         return cls(iout=iout, unit=unit)
 
+
 from astropy.io.fits import Header
+
 
 class DN_CATM(zdx.Base):
     M: DN_CPX
+
     def __init__(self, M: DN_CPX):
         self.M = M
+
     @classmethod
     def from_nifits(cls, ni_catm: niio.NI_CATM):
         M = DN_CPX(ni_catm.M)
-        return cls(M=M,)
+        return cls(
+            M=M,
+        )
+
 
 class DN_CATM_Broadband(zdx.Base):
     M_broad: DN_CPX
     nwl: int
+
     def __init__(self, M_broad, nwl):
         self.M_broad = M_broad
         self.nwl = nwl
 
     @property
     def M(self):
-        mymat = jp.ones(self.nwl)[:,None,None] * self.M_broad[None,:,:]
+        mymat = jp.ones(self.nwl)[:, None, None] * self.M_broad[None, :, :]
         return mymat
 
     @classmethod
     def from_DN_CATM(cls, dn_catm: DN_CATM):
         myM = jp.mean(dn_catm.M, axis=0)
         return cls(M_broad=myM, nwl=dn_catm.M.shape[0])
+
     @classmethod
     def from_nifits(cls, ni_catm: niio.NI_CATM):
         myM = jp.mean(ni_catm.M, axis=0)
         return cls(M_broad=myM, nwl=ni_catm.M.shape[0])
 
+
 class DN_KIOUT(zdx.Base):
     kiout: jp.ndarray
     unit: units.Unit
-    def __init__(self, kiout: jp.ndarray, unit:units.Unit):
+
+    def __init__(self, kiout: jp.ndarray, unit: units.Unit):
         self.kiout = jp.asarray(kiout, dtype=float)
         self.unit = unit
+
     @property
     def shape(self):
         return self.kiout.shape
+
     @classmethod
     def from_nifits(cls, ni_kiout: niio.NI_KIOUT):
         kiout = jp.asarray(ni_kiout.kiout, dtype=float)
-        unit=ni_kiout.unit
+        unit = ni_kiout.unit
         return cls(kiout=kiout, unit=unit)
 
+
 class DN_WKIOUT(DN_KIOUT):
-    kiout : jp.ndarray
-    Ws : jp.ndarray
-    unit : units.Unit
+    kiout: jp.ndarray
+    Ws: jp.ndarray
+    unit: units.Unit
+
     def __init__(self, dn_kiout, Ws):
         self.kiout = jp.asarray(dn_kiout.kiout, dtype=float)
         self.Ws = jp.asarray(Ws, dtype=float)
         self.unit = dn_kiout.unit
-        
+
     def whitened_kiout(self):
         data = self.data_table["VALUE"].data
         full_shape = data.shape
-        flat_full_shape = (full_shape[0], full_shape[1]*full_shape[2])
-        flat_out = rearrange(data, "frame wavelength output -> frame (wavelength output)")
+        flat_full_shape = (full_shape[0], full_shape[1] * full_shape[2])
+        flat_out = rearrange(
+            data, "frame wavelength output -> frame (wavelength output)"
+        )
         wout = jp.einsum("f o i , f i -> f o", self.Ws, flat_out)
         wout_full = wout.reshape((full_shape))
         return wout_full
@@ -342,19 +389,24 @@ class DN_WKIOUT(DN_KIOUT):
 class DN_KCOV(zdx.Base):
     kcov: jp.ndarray
     unit: units.Unit
+
     def __init__(self, kcov: jp.ndarray, unit: units.Unit):
         self.kcov = jp.asarray(kcov, dtype=float)
         self.unit = unit
+
     @classmethod
     def from_nifits(cls, ni_kcov: niio.NI_KCOV):
         kcov = jp.asarray(ni_kcov.kcov, dtype=float)
         unit = ni_kcov.unit
         return cls(kcov=kcov, unit=unit)
 
+
 class DN_KMAT(zdx.Base):
     K: jp.ndarray
+
     def __init__(self, K):
         self.K = jp.asarray(K, dtype=float)
+
     @classmethod
     def from_nifits(cls, ni_kmat: niio.NI_KMAT):
         K = jp.asarray(ni_kmat.K, dtype=float)
@@ -363,20 +415,23 @@ class DN_KMAT(zdx.Base):
 
 class DN_DSAMP(zdx.Base):
     D: jp.ndarray
+
     def __init__(self, D: jp.ndarray):
         self.D = jp.asarray(D, dtype=float)
+
     @classmethod
     def from_nifits(cls, ni_dsamp: niio.NI_DSAMP):
         D = ni_dsamp.D
         return cls(jp.asarray(ni_dsamp.D, dtype=float))
-        
-        
+
 
 class DN_ARRAY(zdx.Base):
     """
-        Temporary, not use
+    Temporary, not use
     """
+
     D: jp.ndarray
+
     def __init__(self, ni_dsamp: niio.OI_ARRAY):
         self.D = jp.asarray(ni_dsamp.D, dtype=float)
 
@@ -389,42 +444,47 @@ class DN_MOD(zdx.Base):
     col_ar: jp.ndarray
     fov_index: jp.ndarray
 
-    def __init__(self, time=None,
-                        int_time=None,
-                        mod_phas=None,
-                        ap_xy=None,
-                        col_ar=None,
-                        fov_index=None,
-                        clip_length=None):            
+    def __init__(
+        self,
+        time=None,
+        int_time=None,
+        mod_phas=None,
+        ap_xy=None,
+        col_ar=None,
+        fov_index=None,
+        clip_length=None,
+    ):
         self.time = time
         self.int_time = int_time
         self.mod_phas = mod_phas
         self.ap_xy = ap_xy
         self.col_ar = col_ar
         self.fov_index = fov_index
+
     @classmethod
-    def from_nifits(cls, ni_mod: niio.NI_MOD=None):            
-        time = jp.asarray(ni_mod.data_table["TIME"].data,
-                                            dtype=float)
+    def from_nifits(cls, ni_mod: niio.NI_MOD = None):
+        time = jp.asarray(ni_mod.data_table["TIME"].data, dtype=float)
         int_time = jp.asarray(ni_mod.int_time, dtype=float)
         mod_phas = DN_CPX(ni_mod.all_phasors)
         ap_xy = jp.asarray(ni_mod.ap_xy, dtype=float)
         col_ar = jp.asarray(ni_mod.col_ar, dtype=float)
-        fov_index = jp.asarray(ni_mod.data_table["FOV_INDEX"].data,
-                                            dtype=int)
+        fov_index = jp.asarray(ni_mod.data_table["FOV_INDEX"].data, dtype=int)
         return cls(time, int_time, mod_phas, ap_xy, col_ar, fov_index)
+
     @classmethod
-    def from_same(cls, ni_mod: niio.NI_MOD=None,
-                        time=None,
-                        int_time=None,
-                        mod_phas=None,
-                        ap_xy=None,
-                        col_ar=None,
-                        fov_index=None,
-                        clip_length=None):            
+    def from_same(
+        cls,
+        ni_mod: niio.NI_MOD = None,
+        time=None,
+        int_time=None,
+        mod_phas=None,
+        ap_xy=None,
+        col_ar=None,
+        fov_index=None,
+        clip_length=None,
+    ):
         if time is None:
-            time = jp.asarray(ni_mod.data_table["TIME"].data,
-                                            dtype=float)
+            time = jp.asarray(ni_mod.data_table["TIME"].data, dtype=float)
         else:
             time = time
         if int_time is None:
@@ -444,12 +504,10 @@ class DN_MOD(zdx.Base):
         else:
             col_ar = col_ar
         if fov_index is None:
-            fov_index = jp.asarray(ni_mod.data_table["FOV_INDEX"].data,
-                                            dtype=int)
+            fov_index = jp.asarray(ni_mod.data_table["FOV_INDEX"].data, dtype=int)
         else:
             fov_index = fov_index
         return cls(time, int_time, mod_phas, ap_xy, col_ar, fov_index)
-
 
     # @classmethodssmethod
     # def from_same(cls, dn_mod: DN_MOD=None):
@@ -458,8 +516,7 @@ class DN_MOD(zdx.Base):
     #         mod_phase=,
     #         ap_xy=,
     #         )
-        
-    
+
     # @property
     # def ap_xy(self):
     #     return self.ap_xy
@@ -483,8 +540,6 @@ class DN_MOD(zdx.Base):
         return None
 
 
-    
-
 class DN_FOV(object):
     def __init__(self, ni_fov: niio.NI_FOV):
         """
@@ -494,9 +549,11 @@ class DN_FOV(object):
         At this point, it can only work with the `diameter_gaussian_radial` mode.
         """
         if isinstance(ni_fov, niio.NI_FOV):
-            assert ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial",\
-                    NotImplementedError("Only diameter_gaussian_radial implemented")
+            assert (
+                ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial"
+            ), NotImplementedError("Only diameter_gaussian_radial implemented")
         self = DN_FOV_diam_gau_rad(ni_fov)
+
     @classmethod
     def from_nifits(cls, ni_fov: niio.NI_FOV):
         """
@@ -513,8 +570,9 @@ class DN_FOV(object):
         """
         if isinstance(ni_fov, DN_FOV_diam_gau_rad):
             return DN_FOV_diam_gau_rad
-        assert ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial",\
-                    NotImplementedError("Only diameter_gaussian_radial implemented")
+        assert (
+            ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial"
+        ), NotImplementedError("Only diameter_gaussian_radial implemented")
         if ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial":
             return DN_FOV_diam_gau_rad
 
@@ -522,30 +580,31 @@ class DN_FOV(object):
 class DN_FOV_diam_gau_rad(zdx.Base):
     D: jp.ndarray
     offset: jp.ndarray
+
     def __init__(self, ni_fov: niio.NI_FOV):
-        assert ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial",\
-                    NotImplementedError("Only diameter_gaussian_radial implemented")
+        assert (
+            ni_fov.header["HIERARCH NIFITS FOV_MODE"] == "diameter_gaussian_radial"
+        ), NotImplementedError("Only diameter_gaussian_radial implemented")
         D = ni_fov.header["HIERARCH NIFITS FOV_TELDIAM"]
         uD = units.Unit(ni_fov.header["HIERARCH NIFITS FOV_TELDIAM_UNIT"])
-        self.D = jp.asarray(D*uD.to(units.m), dtype=float)
+        self.D = jp.asarray(D * uD.to(units.m), dtype=float)
         self.offset = jp.asarray(ni_fov.data_table["OFFSETS"], dtype=float)
 
     @classmethod
     def from_diameter(cls, D, lambs, n):
         """
             Create a dn_fov object from a collector diameter
-        
+
         Args:
             D: [m]
             lambs: [m]
         """
         from astropy.io import fits
+
         base_header = niio.NI_FOV_DEFAULT_HEADER.copy()
         base_header["HIERARCH NIFITS FOV_TELDIAM"] = D
-        myni_fov = niio.NI_FOV.simple_from_header(header=base_header,
-                                                    lamb=lambs, n)
+        myni_fov = niio.NI_FOV.simple_from_header(header=base_header, lamb=lambs, n=n)
         return cls(ni_fov=myni_fov)
-        
 
     def fov_function(self, x, y, lambs):
         """
@@ -553,12 +612,14 @@ class DN_FOV_diam_gau_rad(zdx.Base):
 
         Shape: [n_frames n_wavelengths n_points, ]
         """
-        r_0 = (2 * lambs/self.D)# *units.rad.to(units.mas)
-        r = jp.hypot(x[None, None, :] - self.offset[:,:, 0, None],
-                        y[None,None, :] - self.offset[:,:, 1, None])
-        phasor = jp.exp(-(r[:,:]/r_0[:,None])**2)
+        r_0 = 2 * lambs / self.D  # *units.rad.to(units.mas)
+        r = jp.hypot(
+            x[None, None, :] - self.offset[:, :, 0, None],
+            y[None, None, :] - self.offset[:, :, 1, None],
+        )
+        phasor = jp.exp(-((r[:, :] / r_0[:, None]) ** 2))
         return phasor.astype(jp.complex64)
-    
+
     def fov_pointing_offset_cst_abs(self, x, lambs):
         """
         Args :
@@ -571,13 +632,14 @@ class DN_FOV_diam_gau_rad(zdx.Base):
         y = jp.zeros_like(x)
         phasor = self.fov_function(x, y, lambs)
         return jp.abs(phasor.mean(axis=0))
-        
-
 
 
 from typing import Union, List, Callable
 
-DN_FOV_TYPE = Union[DN_FOV, DN_FOV_diam_gau_rad,]
+DN_FOV_TYPE = Union[
+    DN_FOV,
+    DN_FOV_diam_gau_rad,
+]
 
 rad2mas = units.rad.to(units.mas)
 mas2rad = units.mas.to(units.rad)
@@ -593,13 +655,13 @@ class DN_PointCollection(object):
     **Units default to mas.**
 
     Args:
-        aa    : [unit (mas)] (ArrayLike) first coordinate flat array, 
+        aa    : [unit (mas)] (ArrayLike) first coordinate flat array,
               typically RA.
-        bb    : [unit (mas)] (ArrayLike) second coordinate flat array, 
+        bb    : [unit (mas)] (ArrayLike) second coordinate flat array,
               typically Dec.
 
     Constructors:
-        * ``from_uniform_disk``   : 
+        * ``from_uniform_disk``   :
         * ``from_grid``           :
         * ``from_centered_square``:
         * ``from_segment``        :
@@ -610,44 +672,45 @@ class DN_PointCollection(object):
 
     Handles:
         * ``coords``         : The array values as first provided
-        * ``coords_rad``     : The array values, converted from 
+        * ``coords_rad``     : The array values, converted from
           ``self.unit`` into radians.
         * ``coords_quantity``: Return the values as a quantity.
         * ``coords_radial``  : Returns the radial coordinates (rho,theta)
         * ``extent``         : The [left, right, top, bottom] extent
           (used for some plots).
     """
+
     aa: jp.ndarray = None
     bb: jp.ndarray = None
     ds_mas2: jp.ndarray = None
     shape: tuple = None
     orig_shape: tuple = None
     unit: units.Unit = None
-    def __init__(self, aa, bb, ds_mas2, unit=units.mas,
-                    shape=None, orig_shape=None):
+
+    def __init__(self, aa, bb, ds_mas2, unit=units.mas, shape=None, orig_shape=None):
         self.aa = aa
         self.bb = bb
         self.unit = unit
         self.shape = self.aa.shape
         self.ds_mas2 = ds_mas2
         if not hasattr(self, "orig_shape"):
-                self.orig_shape = self.shape
+            self.orig_shape = self.shape
         elif self.orig_shape is None:
-                self.orig_shape = self.shape
-
-            
+            self.orig_shape = self.shape
 
     @property
     def ds_sr(self):
         return self.ds_mas2 * mas22sr
-        
-    
+
     @classmethod
-    def from_uniform_disk(cls, radius=None,
-                        n: int = 10,
-                        phi_0: float = 0.,
-                        offset: jp.ndarray = jp.array((0.,0.)),
-                        unit: units.Unit = units.mas):
+    def from_uniform_disk(
+        cls,
+        radius=None,
+        n: int = 10,
+        phi_0: float = 0.0,
+        offset: jp.ndarray = jp.array((0.0, 0.0)),
+        unit: units.Unit = units.mas,
+    ):
         """
             Create a point collection as a uniformly sampled disk.
 
@@ -662,21 +725,22 @@ class DN_PointCollection(object):
 
         **Handles:**
         """
-        alpha = jp.pi * (3 - jp.sqrt(5))    # the "golden angle"
+        alpha = jp.pi * (3 - jp.sqrt(5))  # the "golden angle"
         points = []
         for k in jp.arange(n):
-          theta = k * alpha + phi_0
-          r = radius * jp.sqrt(float(k)/n)
-          points.append((r * jp.cos(theta), r * jp.sin(theta)))
-        points = jp.array(points).T + offset[:,None]
+            theta = k * alpha + phi_0
+            r = radius * jp.sqrt(float(k) / n)
+            points.append((r * jp.cos(theta), r * jp.sin(theta)))
+        points = jp.array(points).T + offset[:, None]
         total_s = jp.pi * radius**2
         ds_mas2 = total_s / n * jp.ones(n)
         myobj = cls(*points, ds_mas2, unit=unit)
         return myobj
 
     @classmethod
-    def from_grid(cls, a_coords: jp.ndarray, b_coords: jp.ndarray,
-                        unit: units.Unit = units.mas):
+    def from_grid(
+        cls, a_coords: jp.ndarray, b_coords: jp.ndarray, unit: units.Unit = units.mas
+    ):
         """
             Create a point collection as a cartesian grid.
 
@@ -695,24 +759,27 @@ class DN_PointCollection(object):
         bb = bb.flatten()
         das = jp.gradient(a_coords)
         dbs = jp.gradient(b_coords)
-        ds_mas2 = (das[:,None] * dbs[None,:]).flatten()
+        ds_mas2 = (das[:, None] * dbs[None, :]).flatten()
         myobj = cls(aa=aa, bb=bb, ds_mas2=ds_mas2, unit=unit)
         myobj.orig_shape = original_shape
         return myobj
 
     @property
     def extent(self):
-        extent = jp.array([jp.min(self.aa), jp.max(self.aa),
-                    jp.min(self.bb), jp.max(self.bb)])
+        extent = jp.array(
+            [jp.min(self.aa), jp.max(self.aa), jp.min(self.bb), jp.max(self.bb)]
+        )
         return extent
-        
 
     @classmethod
-    def from_segment(cls, start_coords: jp.ndarray,
-                        end_coords: jp.ndarray,
-                        n_samples: int,
-                        width: float,
-                        unit: units.Unit = units.mas):
+    def from_segment(
+        cls,
+        start_coords: jp.ndarray,
+        end_coords: jp.ndarray,
+        n_samples: int,
+        width: float,
+        unit: units.Unit = units.mas,
+    ):
         """
             Create a point collection as a cartesian grid.
 
@@ -722,7 +789,7 @@ class DN_PointCollection(object):
             end_coords : The (a,b) array of the ending point.
                   (typically alpha, beta)
             n_sameples   : The number of samples along the line.
-            width        : The transverse angular size to consider 
+            width        : The transverse angular size to consider
 
         **Handles:**
         """
@@ -736,10 +803,11 @@ class DN_PointCollection(object):
         return myobj
 
     @classmethod
-    def from_centered_square_grid(cls,
-                        radius,
-                        resolution,
-                        ):
+    def from_centered_square_grid(
+        cls,
+        radius,
+        resolution,
+    ):
         """
             Create a centered square cartesian grid object
 
@@ -749,40 +817,43 @@ class DN_PointCollection(object):
         """
         a_coords = jp.linspace(-radius, radius, resolution)
         b_coords = jp.linspace(-radius, radius, resolution)
-        myobj = cls.from_grid(a_coords=a_coords,
-                            b_coords=b_coords,
-                            )
+        myobj = cls.from_grid(
+            a_coords=a_coords,
+            b_coords=b_coords,
+        )
         return myobj
-        
 
     @property
     def coords(self):
         """
-        Returns a tuple with the ``alpha`` and ``beta`` coordinates in 
+        Returns a tuple with the ``alpha`` and ``beta`` coordinates in
         flat arrays.
         """
         return (self.aa, self.bb)
-    
+
     @property
     def coords_rad(self):
-        return (mas2rad*self.aa, mas2rad*self.bb)
+        return (mas2rad * self.aa, mas2rad * self.bb)
 
     def coords_rad_single(self, index):
-        return (mas2rad*self.aa, mas2rad*self.bb)
+        return (mas2rad * self.aa, mas2rad * self.bb)
 
     @property
     def coords_radial(self):
         """
         Returns the radial coordinates of points. (rho, theta) ([unit], [rad]).
         """
-        cpx = self.aa + 1j*self.bb
+        cpx = self.aa + 1j * self.bb
         return (jp.abs(cpx), jp.angle(cpx))
 
     @property
     def coords_shaped(self):
         if hasattr(self, "orig_shape"):
             if self.orig_shape:
-                return (self.aa.reshape(self.orig_shape), self.bb.reshape(self.orig_shape))
+                return (
+                    self.aa.reshape(self.orig_shape),
+                    self.bb.reshape(self.orig_shape),
+                )
             else:
                 raise AttributeError("Original shape was None")
         else:
@@ -799,21 +870,36 @@ class DN_PointCollection(object):
             self.cc = jp.zeros_like(self.aa)
         vectors = jp.vstack((self.aa, self.bb, self.cc))
         transformed = jp.dot(matrix, vectors)
-        aa = transformed[0,:]
-        bb = transformed[1,:]
-        cc = transformed[2,:]
-        ds_mas2 = self.ds_mas2*(aa/self.aa)*(bb/self.bb)
-        return DN_PointCollection(aa, bb, self.ds_mas2, unit=self.units,
-                    shape=self.shape, orig_shape=self.orig_shape)
+        aa = transformed[0, :]
+        bb = transformed[1, :]
+        cc = transformed[2, :]
+        ds_mas2 = self.ds_mas2 * (aa / self.aa) * (bb / self.bb)
+        return DN_PointCollection(
+            aa,
+            bb,
+            self.ds_mas2,
+            unit=self.units,
+            shape=self.shape,
+            orig_shape=self.orig_shape,
+        )
 
     def __add__(self, other):
-        return 
+        return
 
-    def plot_frame(self, z=None, frame_index=0, wl_index=0,
-                   out_index=0, mycmap=None, marksize_increase=1.0,
-                   colorbar=True, xlabel=True, ylabel=True,
-                   title=True,
-                   orientation_RA_DEC=True):
+    def plot_frame(
+        self,
+        z=None,
+        frame_index=0,
+        wl_index=0,
+        out_index=0,
+        mycmap=None,
+        marksize_increase=1.0,
+        colorbar=True,
+        xlabel=True,
+        ylabel=True,
+        title=True,
+        orientation_RA_DEC=True,
+    ):
         """
             A convenience method to plot values of the point collection
         spatially.
@@ -823,28 +909,31 @@ class DN_PointCollection(object):
             frame_index : (int) The frame index to plot
             wl_index : (int)
             out_index :
-            mycmap : 
+            mycmap :
             marksize_increase :
-            colorbar : 
-            xlabel : 
-            ylabel : 
-            title : 
+            colorbar :
+            xlabel :
+            ylabel :
+            title :
             orientation_RA_DEC : (`True`) if `True`, then inverse the x axis
-                                to have East (positive RA) on the left of plot.            
+                                to have East (positive RA) on the left of plot.
         """
         import matplotlib.pyplot as plt
+
         marksize = marksize_increase * 50000 / self.shape[0]
         if len(z.shape) == len(self.orig_shape):
             myframe = z
         else:
-            myframe = get_frame(z, frame_index=frame_index, wl_index=wl_index, out_index=out_index)
+            myframe = get_frame(
+                z, frame_index=frame_index, wl_index=wl_index, out_index=out_index
+            )
         if len(self.orig_shape) == 1:
-            plt.scatter(*self.coords, c=myframe,
-                        cmap=mycmap, s=marksize)
+            plt.scatter(*self.coords, c=myframe, cmap=mycmap, s=marksize)
             plt.gca().set_aspect("equal")
         else:
-            plt.imshow(myframe.reshape((self.orig_shape)),
-                       cmap=mycmap, extent=self.extent)
+            plt.imshow(
+                myframe.reshape((self.orig_shape)), cmap=mycmap, extent=self.extent
+            )
             plt.gca().set_aspect("equal")
 
         if colorbar:
@@ -857,7 +946,7 @@ class DN_PointCollection(object):
             plt.gca().invert_xaxis()
             leftlabel = "E"
             rightlabel = "W"
-        else :
+        else:
             leftlabel = "W"
             rightlabel = "E"
         if xlabel is True:
@@ -869,8 +958,10 @@ class DN_PointCollection(object):
         elif ylabel is not False:
             plt.ylabel(ylabel)
 
+
 def get_frame(z, frame_index=0, wl_index=0, out_index=0):
     return z[frame_index, wl_index, out_index, :]
+
 
 def test_attr(obj, name):
     if hasattr(obj, name):
@@ -878,30 +969,33 @@ def test_attr(obj, name):
     else:
         return False
 
+
 names_dn = [
-            "dn_catm",
-            "dn_fov",
-            "dn_kmat",
-            "dn_wavelength",
-            "dn_target",
-            "dn_mod",
-            "dn_iout",
-            "dn_kiout",
-            "dn_kcov",
-            "dn_array",
-            "dn_iotags"]
+    "dn_catm",
+    "dn_fov",
+    "dn_kmat",
+    "dn_wavelength",
+    "dn_target",
+    "dn_mod",
+    "dn_iout",
+    "dn_kiout",
+    "dn_kcov",
+    "dn_array",
+    "dn_iotags",
+]
 names_ni = [
-            "ni_catm",
-            "ni_fov",
-            "ni_kmat",
-            "oi_wavelength",
-            "oi_target",
-            "ni_mod",
-            "ni_iout",
-            "ni_kiout",
-            "ni_kcov",
-            "oi_array",
-            "ni_iotags"]
+    "ni_catm",
+    "ni_fov",
+    "ni_kmat",
+    "oi_wavelength",
+    "oi_target",
+    "ni_mod",
+    "ni_iout",
+    "ni_kiout",
+    "ni_kcov",
+    "oi_array",
+    "ni_iotags",
+]
 
 
 class DN_NIFITS(zdx.Base):
@@ -917,20 +1011,23 @@ class DN_NIFITS(zdx.Base):
     dn_dsamp: DN_DSAMP
     dn_iotags: DN_IOTAGS
     dn_oswavelength: DN_OSWAVELENGTH
-    def __init__(self,
-                dn_catm: DN_CATM = None,
-                dn_fov: DN_FOV_TYPE = None,
-                dn_kmat: DN_KMAT = None,
-                dn_wavelength: DN_WAVELENGTH = None,
-                dn_oswavelength: DN_OSWAVELENGTH = None,
-                dn_target: DN_TARGET = None,
-                dn_mod: DN_MOD = None,
-                dn_iout: DN_IOUT = None,
-                dn_kiout: DN_KIOUT = None,
-                dn_kcov: DN_KCOV = None,
-                dn_dsamp: DN_DSAMP = None,
-                dn_iotags: DN_IOTAGS = None):
-        
+
+    def __init__(
+        self,
+        dn_catm: DN_CATM = None,
+        dn_fov: DN_FOV_TYPE = None,
+        dn_kmat: DN_KMAT = None,
+        dn_wavelength: DN_WAVELENGTH = None,
+        dn_oswavelength: DN_OSWAVELENGTH = None,
+        dn_target: DN_TARGET = None,
+        dn_mod: DN_MOD = None,
+        dn_iout: DN_IOUT = None,
+        dn_kiout: DN_KIOUT = None,
+        dn_kcov: DN_KCOV = None,
+        dn_dsamp: DN_DSAMP = None,
+        dn_iotags: DN_IOTAGS = None,
+    ):
+
         self.dn_catm = dn_catm
         self.dn_fov = dn_fov
         self.dn_kmat = dn_kmat
@@ -963,7 +1060,7 @@ class DN_NIFITS(zdx.Base):
                     myobj = myobj.correct_fov_class(getattr(anifits, niname))
                     myobj = myobj(getattr(anifits, niname))
                 extensions[dnname] = myobj
-                    
+
         print(extensions)
         return cls(**extensions)
 
@@ -983,26 +1080,29 @@ class DN_NIFITS(zdx.Base):
                     myobj = myobj(getattr(anifits, niname))
                 extensions[dnname] = myobj
                 print(niname, dnname, "Done")
-                    
+
         print(extensions)
         return cls(**extensions)
 
     @classmethod
-    def update_object(cls, adnull,
-                dn_catm: DN_CATM = None,
-                dn_fov: DN_FOV_TYPE = None,
-                dn_kmat: DN_KMAT = None,
-                dn_wavelength: DN_WAVELENGTH = None,
-                dn_oswavelength: DN_OSWAVELENGTH = None,
-                dn_target: DN_TARGET = None,
-                dn_mod: DN_MOD = None,
-                dn_iout: DN_IOUT = None,
-                dn_kiout: DN_KIOUT = None,
-                dn_kcov: DN_KCOV = None,
-                dn_dsamp: DN_DSAMP = None,
-                dn_iotags: DN_IOTAGS = None,
-                dn_array: DN_ARRAY = None,
-                catm_realimag: bool = False):
+    def update_object(
+        cls,
+        adnull,
+        dn_catm: DN_CATM = None,
+        dn_fov: DN_FOV_TYPE = None,
+        dn_kmat: DN_KMAT = None,
+        dn_wavelength: DN_WAVELENGTH = None,
+        dn_oswavelength: DN_OSWAVELENGTH = None,
+        dn_target: DN_TARGET = None,
+        dn_mod: DN_MOD = None,
+        dn_iout: DN_IOUT = None,
+        dn_kiout: DN_KIOUT = None,
+        dn_kcov: DN_KCOV = None,
+        dn_dsamp: DN_DSAMP = None,
+        dn_iotags: DN_IOTAGS = None,
+        dn_array: DN_ARRAY = None,
+        catm_realimag: bool = False,
+    ):
         """
         Remains useful to change a whole object. EG when we want to
         replance a definition of complex by real/imag with one by abs/angle.
@@ -1030,65 +1130,66 @@ class DN_NIFITS(zdx.Base):
     @classmethod
     def switch_cpx(cls, adnull, catm_realimag=False):
         """
-            Switches the CATM from a real-ima
+        Switches the CATM from a real-ima
         """
         if catm_realimag:
             myM = DN_CPX(adnull.dn_catm.M.cpx)
         else:
             myM = DN_CPX_absangle(adnull.dn_catm.M.cpx)
-        mycatm = DN_CATM(M = myM)
-        extensions = {
-            "dn_catm": mycatm
-        }
+        mycatm = DN_CATM(M=myM)
+        extensions = {"dn_catm": mycatm}
         return cls(**extensions)
 
     def fov_function(self, x, y):
         """
         This method is a wrapper for the method of the fov
-        object. 
+        object.
 
         """
         lambs = self.dn_wavelength.lambs
         fov_object = self.dn_fov
         return self.dn_fov.fov_function(x, y, lambs)
-        
 
     @property
     def n_collectors(self):
         self.dn_catm.M.shape[2]
+
     @property
     def n_outputs(self):
         self.dn_catm.M.shape[1]
+
     @property
     def n_wl(self):
         self.dn_catm.M.shape[0]
+
     @property
     def n_frames(self):
         self.dn_mod.all_phasors.shape[0]
 
+
 ext_corresp = {
-        "dn_catm": "ni_catm" ,
-        "dn_fov": "ni_fov" ,
-        "dn_kmat": "ni_kmat" ,
-        "dn_wavelength": "oi_wavelength" ,
-        "dn_oswavelength": "ni_oswavelength" ,
-        "dn_target": "oi_target" ,
-        "dn_mod": "ni_mod" ,
-        "dn_iout": "ni_iout" ,
-        "dn_kiout": "ni_kiout" ,
-        "dn_kcov": "ni_kcov" ,
-        "dn_dsamp": "ni_dsamp" ,
-        "dn_iotags": "ni_iotags"
-        }
+    "dn_catm": "ni_catm",
+    "dn_fov": "ni_fov",
+    "dn_kmat": "ni_kmat",
+    "dn_wavelength": "oi_wavelength",
+    "dn_oswavelength": "ni_oswavelength",
+    "dn_target": "oi_target",
+    "dn_mod": "ni_mod",
+    "dn_iout": "ni_iout",
+    "dn_kiout": "ni_kiout",
+    "dn_kcov": "ni_kcov",
+    "dn_dsamp": "ni_dsamp",
+    "dn_iotags": "ni_iotags",
+}
 
 
 class DN_BB(zdx.Base):
-    temperature : jp.ndarray
+    temperature: jp.ndarray
     # wavelengths : jp.ndarray
-    cross_section : jp.ndarray
-    col_dens : jp.ndarray
-    def __init__(self, temperature,
-                    cross_section=None, col_dens=None):
+    cross_section: jp.ndarray
+    col_dens: jp.ndarray
+
+    def __init__(self, temperature, cross_section=None, col_dens=None):
         """
         Args:
             temperature (float): Temperature [K]
@@ -1100,47 +1201,54 @@ class DN_BB(zdx.Base):
         self.temperature = jp.asarray(temperature, dtype=float)
         # self.wavelengths = jp.asarray(wavelengths, dtype=float)
         if col_dens is None:
-            self.col_dens = jp.asarray(1., dtype=float)
+            self.col_dens = jp.asarray(1.0, dtype=float)
         else:
             self.col_dens = jp.asarray(col_dens, dype=float)
         if cross_section is None:
-            self.cross_section = jp.asarray(1., dtype=float)
+            self.cross_section = jp.asarray(1.0, dtype=float)
         else:
             self.cross_section = jp.asarray(cross_section, dtype=float)
-            
+
         h = cst.h
-        assert h.unit == units.J*units.s, f"Unexpected unit for Planck's constant {h.unit}"
+        assert h.unit == units.J * units.s, (
+            f"Unexpected unit for Planck's constant {h.unit}"
+        )
         # self.h = h.value
         c = cst.c
-        assert c.unit == units.m/units.s, f"Unexpected unit for c {c.unit}"
+        assert c.unit == units.m / units.s, f"Unexpected unit for c {c.unit}"
         # self.c = c
         # self.outunits = units.J /units.s /units.m**2 /units.Hz
         kb = cst.k_B
-        assert kb.unit == units.J/units.K, f"Unexpected unit for c {kb.unit}"
+        assert kb.unit == units.J / units.K, f"Unexpected unit for c {kb.unit}"
+
     @property
     def outunits(self):
-        return units.J /units.s /units.m**2 /units.Hz/units.sr
-            
+        return units.J / units.s / units.m**2 / units.Hz / units.sr
+
     def model(self, wavelengths):
         """
         Computes B_nu(lambda) at T x opacity
         """
-        nu = cst.c.value / wavelengths 
+        nu = cst.c.value / wavelengths
         # term1 = 2 * cst.h * nu**3 / cst.c**2
-        term1 = 2 * jp.exp(jp.log(cst.h.value) + 3*jp.log(nu) - 2*jp.log(cst.c.value))
-        term2 = 1/jp.expm1( (cst.h.value*nu) / (cst.k_B.value * self.temperature) )
-        return  self.cross_section * self.col_dens * term1 * term2
-    
-    def model_native(self, nus, dnus):# my_dn_wavel: DN_WAVELENGTH):
+        term1 = 2 * jp.exp(
+            jp.log(cst.h.value) + 3 * jp.log(nu) - 2 * jp.log(cst.c.value)
+        )
+        term2 = 1 / jp.expm1((cst.h.value * nu) / (cst.k_B.value * self.temperature))
+        return self.cross_section * self.col_dens * term1 * term2
+
+    def model_native(self, nus, dnus):  # my_dn_wavel: DN_WAVELENGTH):
         """
         Computes B_nu(lambda) at T x opacity but in ph/s.m^-2
         """
         photon_energies = cst.h.value * nus
         # term1 = 2 * cst.h * nus**3 / cst.c**2
-        term1 = 2 * jp.exp(jp.log(cst.h.value) + 3*jp.log(nus) - 2*jp.log(cst.c.value))
-        term2 = 1/jp.expm1( (cst.h.value*nus) / (cst.k_B.value * self.temperature) )
+        term1 = 2 * jp.exp(
+            jp.log(cst.h.value) + 3 * jp.log(nus) - 2 * jp.log(cst.c.value)
+        )
+        term2 = 1 / jp.expm1((cst.h.value * nus) / (cst.k_B.value * self.temperature))
         myspecdens = term1 * term2
-        return self.cross_section * self.col_dens * myspecdens * dnus/photon_energies
+        return self.cross_section * self.col_dens * myspecdens * dnus / photon_energies
 
     def ref_blackbody_native(self, my_dn_wavel):
         """
@@ -1151,26 +1259,31 @@ class DN_BB(zdx.Base):
         """
         myunits = units.ph / units.s
         from astropy.modeling.models import BlackBody as BB
+
         bb = BB(float(self.temperature) * units.K)
         # Typically given there in erg/Hz/s/sr/cm^2
         myspectral_density = bb(my_dn_wavel.lambs * units.m)
         # Photon_energies in J/ph
-        photon_energies = (my_dn_wavel.lambs*units.m).to(
-                            units.J, equivalencies=units.equivalencies.spectral())\
-                                / units.photon
+        photon_energies = (my_dn_wavel.lambs * units.m).to(
+            units.J, equivalencies=units.equivalencies.spectral()
+        ) / units.photon
         dnus = my_dn_wavel.dnus * (units.Hz)
         print((myspectral_density * dnus / photon_energies).unit)
         blackbody_spectrum = (myspectral_density * dnus / photon_energies).to(
-                                 (myunits) / units.sr / (units.m**2))
+            (myunits) / units.sr / (units.m**2)
+        )
         return blackbody_spectrum
+
 
 m2pc = units.m.to(units.pc)
 pc2m = units.pc.to(units.m)
+
+
 class DN_Source_BB(zdx.Base):
     locs: DN_PointCollection
     blackbody: DN_BB
-    def __init__(self, locs: DN_PointCollection,
-                    blackbody: DN_BB):
+
+    def __init__(self, locs: DN_PointCollection, blackbody: DN_BB):
         self.locs = locs
         self.blackbody = blackbody
 
@@ -1179,36 +1292,45 @@ class DN_Source_BB(zdx.Base):
         returns:
             irrtad : Irradiant flux density [ph/s/m^2 per spectral channel]
         """
-        irrads = self.locs.ds_sr[None,:]\
-                * self.blackbody.model_native(nus, dnus)[:,None]
+        irrads = (
+            self.locs.ds_sr[None, :] * self.blackbody.model_native(nus, dnus)[:, None]
+        )
         return irrads
 
     @classmethod
-    def radial_from_bond_albedo(cls, locs, transformation,
-                             cross_section: jp.ndarray = None,
-                             radial_exp_density: float = 2.3,
-                             radial_k: float = 2.0,
-                             A_b: float = 0.5,
-                             R_star: float = 1.,
-                             T_star: float = 5300,
-                             sub_rad: float = 0.5, 
-                             distance: float = 10.):
+    def radial_from_bond_albedo(
+        cls,
+        locs,
+        transformation,
+        cross_section: jp.ndarray = None,
+        radial_exp_density: float = 2.3,
+        radial_k: float = 2.0,
+        A_b: float = 0.5,
+        R_star: float = 1.0,
+        T_star: float = 5300,
+        sub_rad: float = 0.5,
+        distance: float = 10.0,
+    ):
         r_mas = locs.coord_radial()[0]
         r_au = units.pc.to(units.au) * distance * mas2rad * r_mas
-        Teq = T_star*jp.sqrt(R_star/r_au)*(1/4*(1-A_b))**(1/4)
+        Teq = T_star * jp.sqrt(R_star / r_au) * (1 / 4 * (1 - A_b)) ** (1 / 4)
         density = radial_k * r_au**radial_exp_density
-        density = jp.where(r_au<=0, 0., density)
+        density = jp.where(r_au <= 0, 0.0, density)
         blackbody = DN_BB(Teq, cross_section=cross_section, col_dens=density)
         cls(locs, blackbody)
 
     @classmethod
-    def uniform_disk(cls, locs, transformation,
-                     cross_section: jp.ndarray = None,
-                     T_eff: float = 5300.,
-                     distance: float = 10.):
-        mybb = DN_BB(T_eff, cross_section=cross_section,
-                            col_dens=None)
+    def uniform_disk(
+        cls,
+        locs,
+        transformation,
+        cross_section: jp.ndarray = None,
+        T_eff: float = 5300.0,
+        distance: float = 10.0,
+    ):
+        mybb = DN_BB(T_eff, cross_section=cross_section, col_dens=None)
         return cls(locs, mybb)
+
 
 class DN_Source_Base(zdx.Base):
     locs: DN_PointCollection
@@ -1218,15 +1340,17 @@ class DN_Source_Base(zdx.Base):
         self.locs = locs
         self.irradiance = irradiance
 
+
 class DN_Source_Layered(zdx.Base):
     continuum: DN_BB
     layers: list
+
     def __init__(self, continuum: DN_Source_BB, layers: list):
         self.continuum = continuum
         self.layers = layers
+
     def get_spectrum(self):
         pass
-
 
 
 # class DN_Source_radial_BB(zdx.Base):
@@ -1239,18 +1363,20 @@ class DN_Source_Layered(zdx.Base):
 #         pass
 #     @property
 #     def irradiance(self):
-#         irradiance = self.radial_exp_density * 
+#         irradiance = self.radial_exp_density *
 #         return irradiance
 
 from typing import Dict
 
+
 class DN_Source_Spectrum(zdx.Base):
     locs: DN_PointCollection
     irradiance: jp.ndarray
-    def __init__(self, locs: DN_PointCollection,
-                    irradiance: jp.ndarray):
+
+    def __init__(self, locs: DN_PointCollection, irradiance: jp.ndarray):
         self.locs = locs
         self.irradiance = jp.asarray(irradiance, dtype=float)
+
 
 """
     * DN_Source is defines the typical sources. I has a PointCollection
@@ -1260,14 +1386,16 @@ and a list of DN_Sources for `.interest`
 """
 DN_Source = Union[DN_Source_Spectrum]
 
+
 class SourceList(zdx.Base):
     """
     (unsused)
     Basic class for modelling a set of light
     sources.
     """
-    sources : dict
-    name : str
+
+    sources: dict
+    name: str
 
     def __init__(self, name, **kwargs):
         self.name = str(name)
@@ -1285,17 +1413,17 @@ class SourceList(zdx.Base):
 
 
 class DN_OffsetPhasor(zdx.Base):
-    piston_offset : jp.ndarray
-    pointing : jp.ndarray
-    fov_obj : DN_FOV_diam_gau_rad
-    static_throughput : jp.ndarray
-    total_eff : jp.ndarray
+    piston_offset: jp.ndarray
+    pointing: jp.ndarray
+    fov_obj: DN_FOV_diam_gau_rad
+    static_throughput: jp.ndarray
+    total_eff: jp.ndarray
     """
     A class to define a simple constant error on the same elements
     as DN_ErrorPhasorPiston Pointing
     """
 
-    def __init__(self, piston, pointing, fov_obj,total_eff=1.0e-3):
+    def __init__(self, piston, pointing, fov_obj, total_eff=1.0e-3):
         self.piston_offset = jp.asarray(piston, dtype=float)
         self.pointing = jp.asarray(pointing, dtype=float)
         # self.fourDsquare = 4*D**2
@@ -1318,25 +1446,29 @@ class DN_OffsetPhasor(zdx.Base):
         """
         # amp = (1 - self.fourDsquare / lambs[None,:,None]**2
         #                 * self.pointing[None,None,:]**2)
-        amp = jp.sqrt(jp.abs(self.static_throughput[None,None,:]))\
-            * self.total_eff\
-            * self.fov_obj.fov_pointing_offset_cst_abs(self.pointing, lambs)[None,:,:]
-        phase = self.piston_offset[None,None,:] * 2 * jp.pi / lambs[None,:,None]
-        return amp[:,:,:] * jp.exp(1j * phase)
+        amp = (
+            jp.sqrt(jp.abs(self.static_throughput[None, None, :]))
+            * self.total_eff
+            * self.fov_obj.fov_pointing_offset_cst_abs(self.pointing, lambs)[None, :, :]
+        )
+        phase = self.piston_offset[None, None, :] * 2 * jp.pi / lambs[None, :, None]
+        return amp[:, :, :] * jp.exp(1j * phase)
 
     def single_phasor(self, lambs, index):
         """
         Args:
             lambs: [m]
-            index: 
+            index:
         """
         # amp = (1 - self.fourDsquare / lambs[:,None]**2
         #                 * self.pointing[None,:]**2)
-        amp = jp.sqrt(jp.abs(self.static_throughput[None,:]))\
-            * self.total_eff\
+        amp = (
+            jp.sqrt(jp.abs(self.static_throughput[None, :]))
+            * self.total_eff
             * self.fov_obj.fov_pointing_offset_cst_abs(self.pointing, lambs)
-        phase = self.piston_offset[None,:] * 2 * jp.pi / lambs[:,None]
-        return amp[:,:] * jp.exp(1j * phase)
+        )
+        phase = self.piston_offset[None, :] * 2 * jp.pi / lambs[:, None]
+        return amp[:, :] * jp.exp(1j * phase)
 
     @classmethod
     def no_error(cls, mydn, fov_obj=None, D=None, lambs=None):
@@ -1354,10 +1486,9 @@ class DN_OffsetPhasor(zdx.Base):
         pointing = jp.zeros((n_inputs,))
         if fov_obj is None:
             fov_obj = DN_FOV_diam_gau_rad.from_diameter(D, lambs, n=mydn.n_frames)
-        myobj = cls(piston=piston,
-                    pointing=pointing,
-                    fov_obj=fov_obj)
+        myobj = cls(piston=piston, pointing=pointing, fov_obj=fov_obj)
         return myobj
+
 
 class DN_ErrorPhasorPistonPointing(zdx.Base):
     """
@@ -1366,14 +1497,15 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
     D, the collector diameter is given to inform the link between
     pointing error and the associated chromatic injection amplitude.
     """
-    piston : jp.ndarray
-    pointing : jp.ndarray #  pointing in microrad !!!
-    fourDsquare : jp.float32
+
+    piston: jp.ndarray
+    pointing: jp.ndarray  #  pointing in microrad !!!
+    fourDsquare: jp.float32
 
     def __init__(self, piston, pointing, D):
         self.piston = jp.asarray(piston, dtype=float)
         self.pointing = jp.asarray(pointing, dtype=float)
-        self.fourDsquare = 4*D**2
+        self.fourDsquare = 4 * D**2
 
     def phasor(self, lambs):
         """
@@ -1388,20 +1520,25 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
         ```
         $ A(\\lambda) = 1 - \\frac{4.0 D^{2} r^{2}}{\\lambda^{2}} + O\\left(r^{4}\\right) $
         """
-        adrop = self.fourDsquare / lambs[None,:,None]**2\
-                        * (1e-6*self.pointing[:,None,:])**2
-        amp = (1 - jp.clip(adrop, 0.0, 1.0))
-        phase = self.piston[:,None,:] * 2 * jp.pi / lambs[None,:,None]
-        return amp[:,:,:] * jp.exp(1j * phase)
+        adrop = (
+            self.fourDsquare
+            / lambs[None, :, None] ** 2
+            * (1e-6 * self.pointing[:, None, :]) ** 2
+        )
+        amp = 1 - jp.clip(adrop, 0.0, 1.0)
+        phase = self.piston[:, None, :] * 2 * jp.pi / lambs[None, :, None]
+        return amp[:, :, :] * jp.exp(1j * phase)
 
     def single_phasor(self, lambs, index):
-        """
-        """
-        adrop = self.fourDsquare / lambs[:,None]**2\
-                        * (1e-6*self.pointing[None,:])**2
-        amp = (1 - jp.clip(adrop, 0.0, 1.0))
-        phase = self.piston[None,:] * 2 * jp.pi / lambs[:,None]
-        return amp[:,:] * jp.exp(1j * phase)
+        """ """
+        adrop = (
+            self.fourDsquare
+            / lambs[:, None] ** 2
+            * (1e-6 * self.pointing[None, :]) ** 2
+        )
+        amp = 1 - jp.clip(adrop, 0.0, 1.0)
+        phase = self.piston[None, :] * 2 * jp.pi / lambs[:, None]
+        return amp[:, :] * jp.exp(1j * phase)
 
     @classmethod
     def no_error(cls, mydn):
@@ -1421,6 +1558,7 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
         myobj = cls(piston=piston, pointing=pointing, D=D)
         return myobj
 
+
 class DN_NOTT_LDC(zdx.Base):
     """
         Holds the *controlable* parameters of the NOTT LDC
@@ -1431,58 +1569,76 @@ class DN_NOTT_LDC(zdx.Base):
     * `co2_ppm` : the co2 PPM concentration of the co2 cells
     * `amplitude` : achromatic amplitude values (from shutters)
     """
-    piston : jp.array
-    amplitude : jp.array
-    co2_ppm : jp.float32
-    co2_length : jp.array
-    glass_length : jp.array
-    co2_eq_index : jp.array
-    air_eq_index : jp.array
-    glass_eq_index : jp.array
 
-    def __init__(self, piston, co2_ppm,
-                    co2_length, glass_length,
-                    temp, pres, rhum, co2, lambs,
-                    amplitude=None):
+    piston: jp.array
+    amplitude: jp.array
+    co2_ppm: jp.float32
+    co2_length: jp.array
+    glass_length: jp.array
+    co2_eq_index: jp.array
+    air_eq_index: jp.array
+    glass_eq_index: jp.array
+
+    def __init__(
+        self,
+        piston,
+        co2_ppm,
+        co2_length,
+        glass_length,
+        temp,
+        pres,
+        rhum,
+        co2,
+        lambs,
+        amplitude=None,
+    ):
         self.piston = piston
         self.co2_ppm = co2_ppm
         self.co2_length = co2_length
         self.glass_length = glass_length
         from scifysim.n_air import wet_atmo
         from scifysim.correctors import corrector
+
         lab_air = wet_atmo(temp=temp, pres=pres, rhum=rhum, co2=co2)
         lab_co2 = wet_atmo(temp=temp, pres=pres, rhum=0, co2=co2_ppm)
-        self.co2_eq_index = lab_co2.get_Nair(lambs, add=0.)
-        self.air_eq_index = lab_air.get_Nair(lambs, add=1.)
-        self.glass_eq_index = load_txt_index(lambs, parent/"data/caf2_index.csv")
+        self.co2_eq_index = lab_co2.get_Nair(lambs, add=0.0)
+        self.air_eq_index = lab_air.get_Nair(lambs, add=1.0)
+        self.glass_eq_index = load_txt_index(lambs, parent / "data/caf2_index.csv")
         if amplitude is None:
             self.amplitude = jp.ones_like(self.piston)
         else:
             self.amplitude = amplitude
 
     def phase(self, lambs):
-        phase = 2*jp.pi/lambs[:,None] * (self.piston[None,:] * self.air_eq_index[:,None] \
-                                    + self.co2_length[None,:] * self.co2_eq_index[:,None] \
-                                    + self.glass_length[None,:] * self.glass_eq_index[:,None])
+        phase = (
+            2
+            * jp.pi
+            / lambs[:, None]
+            * (
+                self.piston[None, :] * self.air_eq_index[:, None]
+                + self.co2_length[None, :] * self.co2_eq_index[:, None]
+                + self.glass_length[None, :] * self.glass_eq_index[:, None]
+            )
+        )
         return phase
 
     def phasor(self, lambs):
-        return self.amplitude[None,:] * jp.exp(1j*self.phase(lambs))
+        return self.amplitude[None, :] * jp.exp(1j * self.phase(lambs))
 
 
-
-        
 def load_txt_index(lambs, file_path, order=3):
     import scipy.interpolate as interp
+
     nplate_file = np.loadtxt(file_path, delimiter=";")
-    nplate_int = interp.interp1d(nplate_file[:,0]*1e-6, nplate_file[:,1],
-                                 kind=order, bounds_error=False )
+    nplate_int = interp.interp1d(
+        nplate_file[:, 0] * 1e-6, nplate_file[:, 1], kind=order, bounds_error=False
+    )
     nplate = nplate_int(lambs)
     return nplate
-    
-    
+
+
 class DN_NOTT_LDC_series(zdx.Base):
-    lseries : list[DN_NOTT_LDC]
+    lseries: list[DN_NOTT_LDC]
 
     def __init__(self, locseries, offset):
         self.lseries = locseries
@@ -1490,7 +1646,7 @@ class DN_NOTT_LDC_series(zdx.Base):
     @property
     def offset(self):
         return self.lseries[0]
-    
+
     def phases(self, lambs):
         phases = np.array([astep.phase(lambs) for astep in self.lseries])
         return phases
@@ -1520,24 +1676,31 @@ class DN_ErrorBankDouble(zdx.Base):
     For second order approximation of the covariance, use the Jac. and Hes.
     over a single ``DN_ErrorPhasorPistonPointing``
     """
-    pistons : jp.ndarray
-    pointings : jp.ndarray
-    pistonscale : jp.ndarray
-    pointingscale : jp.ndarray
-    fourDsquare : jp.float32
-    
+
+    pistons: jp.ndarray
+    pointings: jp.ndarray
+    pistonscale: jp.ndarray
+    pointingscale: jp.ndarray
+    fourDsquare: jp.float32
+
     def __init__(self, pistons, pointings, pistonscale, pointingscale, fourDsquare):
         self.pistons = jp.asarray(pistons)
         self.pointings = jp.asarray(pointings)
         self.pistonscale = jp.asarray(pistonscale)
         self.pointingscale = jp.asarray(pointingscale)
         self.fourDsquare = jp.asarray(fourDsquare)
-        
 
     @classmethod
-    def gaussian_from_seed(cls, D=None,
-                        shape=None, seed=None, rng=None,
-                        verbose=True, pistonscale=1., pointingscale=1.):
+    def gaussian_from_seed(
+        cls,
+        D=None,
+        shape=None,
+        seed=None,
+        rng=None,
+        verbose=True,
+        pistonscale=1.0,
+        pointingscale=1.0,
+    ):
         if rng is None:
             print("No rng, using seed.")
             if seed is None:
@@ -1545,73 +1708,83 @@ class DN_ErrorBankDouble(zdx.Base):
                 seed = 10
             else:
                 rng = np.random.default_rng(np.random.SeedSequence(seed))
-        else :
+        else:
             print("Using inherited rng")
-        if not (isinstance(pistonscale, jp.ndarray) or isinstance(pistonscale, np.ndarray)):
+        if not (
+            isinstance(pistonscale, jp.ndarray) or isinstance(pistonscale, np.ndarray)
+        ):
             pistonscale = pistonscale * jp.ones(shape[1])
-        if not (isinstance(pointingscale, jp.ndarray) or isinstance(pointingscale, np.ndarray)):
+        if not (
+            isinstance(pointingscale, jp.ndarray)
+            or isinstance(pointingscale, np.ndarray)
+        ):
             pointingscale = pointingscale * jp.ones(shape[1])
         vals_piston = np.random.normal(size=shape)
         vals_pointings = np.random.normal(size=shape)
 
-        obj = cls(vals_piston, vals_pointings, pistonscale, pointingscale, 4*D**2)
+        obj = cls(vals_piston, vals_pointings, pistonscale, pointingscale, 4 * D**2)
         return obj
-
 
     @property
     def scaled_pistons(self):
-        return (self.pistons[:,:] * self.pistonscale[None,:])
+        return self.pistons[:, :] * self.pistonscale[None, :]
+
     @property
     def scaled_pointings(self):
-        return (self.pointings[:,:] * self.pointingscale[None,:])
-    
+        return self.pointings[:, :] * self.pointingscale[None, :]
+
     def variation_phasor(self, lambs, index):
         pistons = self.scaled_pistons
         pointings = self.scaled_pointings
-        amp = (1 - self.fourDsquare / lambs[None,:,None]**2
-                        * self.pointings[:,None,:]**2)
-        phase = self.pistons[:,None,:] * 2 * jp.pi / lambs[None,:,None]
-        phasor_variants = amp[:,:,:] * jp.exp(1j * phase)
+        amp = (
+            1
+            - self.fourDsquare
+            / lambs[None, :, None] ** 2
+            * self.pointings[:, None, :] ** 2
+        )
+        phase = self.pistons[:, None, :] * 2 * jp.pi / lambs[None, :, None]
+        phasor_variants = amp[:, :, :] * jp.exp(1j * phase)
         return phasor_variants
-    
+
     def single_variation_phasor(self, lambs, index):
         pistons = self.scaled_pistons
         pointings = self.scaled_pointings
-        amp = (1 - self.fourDsquare / lambs[:,None]**2
-                        * pointings[index,None,:]**2)
-        phase = pistons[index,None,:] * 2 * jp.pi / lambs[:,None]
+        amp = (
+            1 - self.fourDsquare / lambs[:, None] ** 2 * pointings[index, None, :] ** 2
+        )
+        phase = pistons[index, None, :] * 2 * jp.pi / lambs[:, None]
         phasor_variants = amp * jp.exp(1j * phase)
-        return phasor_variants[None,:,:]
+        return phasor_variants[None, :, :]
 
 
-DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing, ]
+DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing,]
+
 
 class DN_Observation(zdx.Base):
     dn_nifits: DN_NIFITS
     nuisance: SourceList
     interest: SourceList
-    error_phasor : DN_ErrorPhasorType
-    def __init__(self, dn_nifits, dn_nuisance, dn_interest,
-                        error_phasor):
+    error_phasor: DN_ErrorPhasorType
+
+    def __init__(self, dn_nifits, dn_nuisance, dn_interest, error_phasor):
         self.dn_nifits = dn_nifits
         self.nuisance = dn_nuisance
         self.interest = dn_interest
         # TODO This is named a phasor but it is actually a piston
         self.error_phasor = error_phasor
 
-
     def geometric_phasor(self, sourcelist, irrad=False):
         """
         Returns the complex phasor corresponding to the locations
         of the family of sources
-        
+
         **Parameters:**
-        
+
         * ``alpha``         : (n_frames, n_points) The coordinate matched to X in the array geometry
         * ``beta``          : (n_frames, n_points) The coordinate matched to Y in the array geometry
         * ``anarray``       : The array geometry (n_input, 2)
         * ``include_mod``   : Include the modulation phasor
-        
+
         **Returns** : A vector of complex phasors
 
         """
@@ -1621,30 +1794,32 @@ class DN_Observation(zdx.Base):
             ds_mas2 = asource.locs.ds_mas2
             xy_array = jp.array(self.dn_nifits.dn_mod.ap_xy)
             lambs = jp.array(self.dn_nifits.dn_wavelength.lambs)
-            k = 2*jp.pi/lambs
+            k = 2 * jp.pi / lambs
             a = jp.array((alphas, betas), dtype=jp.float32)
-            phi = - k[:,None,None,None] * jp.einsum("t a x, x m -> t a m", xy_array[:,:,:], a[:,:])
+            phi = -k[:, None, None, None] * jp.einsum(
+                "t a x, x m -> t a m", xy_array[:, :, :], a[:, :]
+            )
             if irrad:
                 ir = asource.irradiance(*self.dn_nifits.dn_wavelength.nus_dnus)
-                b = np.sqrt(ir)[:,None,None,None] * jp.exp(1j*phi)
+                b = np.sqrt(ir)[:, None, None, None] * jp.exp(1j * phi)
             else:
-                b = jp.exp(1j*phi)
+                b = jp.exp(1j * phi)
             allbs.append(b)
         bs = jp.concatenate(allbs, axis=-1)
-        return bs.transpose((1,0,2,3))
+        return bs.transpose((1, 0, 2, 3))
 
     def single_geometric_phasor(self, sourcelist, index, irrad=False):
         """
         Returns the complex phasor corresponding to the locations
         of the family of sources
-        
+
         **Parameters:**
-        
+
         * ``alpha``         : (n_frames, n_points) The coordinate matched to X in the array geometry
         * ``beta``          : (n_frames, n_points) The coordinate matched to Y in the array geometry
         * ``anarray``       : The array geometry (n_input, 2)
         * ``include_mod``   : Include the modulation phasor
-        
+
         **Returns** : A vector of complex phasors
 
         """
@@ -1654,39 +1829,40 @@ class DN_Observation(zdx.Base):
             ds_mas2 = asource.locs.ds_mas2
             xy_array = jp.array(self.dn_nifits.dn_mod.ap_xy[index])
             lambs = jp.array(self.dn_nifits.dn_wavelength.lambs)
-            k = 2*jp.pi/lambs
+            k = 2 * jp.pi / lambs
             a = jp.array((alphas, betas), dtype=jp.float32)
-            phi = - k[:,None,None,None] * jp.einsum("a x, x m -> a m", xy_array[:,:], a[:,:])
+            phi = -k[:, None, None, None] * jp.einsum(
+                "a x, x m -> a m", xy_array[:, :], a[:, :]
+            )
             if irrad:
                 ir = asource.irradiance(*self.dn_nifits.dn_wavelength.nus_dnus)
-                b = np.sqrt(ir)[:,None,None] * jp.exp(1j*phi)
+                b = np.sqrt(ir)[:, None, None] * jp.exp(1j * phi)
             else:
-                b = jp.exp(1j*phi)
+                b = jp.exp(1j * phi)
             allbs.append(b)
         bs = jp.concatenate(allbs, axis=-1)
-        return bs.transpose((1,0,2,3))
-
+        return bs.transpose((1, 0, 2, 3))
 
     def get_modulation_phasor(self):
         """
         Shape: [n_frames n_wavelengths n_inputs]
-        
+
         """
         raw_mods = jp.array(self.dn_nifits.dn_mod.all_phasors)
         col_area = jp.array(self.dn_nifits.dn_mod.col_ar)
         err_phas = self.error_phasor.phasor(self.dn_nifits.dn_wavelength.lambs)
-        mods = err_phas * raw_mods * jp.sqrt(col_area)[:,None,:]
+        mods = err_phas * raw_mods * jp.sqrt(col_area)[:, None, :]
         return mods
 
     def get_single_clean_modulation_phasor(self, index):
         """
         Shape: [1, n_wavelengths n_inputs]
-        
+
         """
         raw_mods = jp.array(self.dn_nifits.dn_mod.all_phasors[index])
         col_area = jp.array(self.dn_nifits.dn_mod.col_ar[index])
-        mods = raw_mods * jp.sqrt(col_area)[None,:]
-        return mods[None,:,:]
+        mods = raw_mods * jp.sqrt(col_area)[None, :]
+        return mods[None, :, :]
 
     def fov_function_wrapper(self, sourcelist):
         """
@@ -1696,7 +1872,7 @@ class DN_Observation(zdx.Base):
         allgs = []
         for asource in sourcelist:
             alpha, beta = asource.locs.coords_rad
-            allgs.append(self.dn_nifits.dn_fov.fov_function(alpha,beta, wavelengths))
+            allgs.append(self.dn_nifits.dn_fov.fov_function(alpha, beta, wavelengths))
         gs = jp.concatenate(allgs, axis=-1)
         return gs
 
@@ -1708,10 +1884,10 @@ class DN_Observation(zdx.Base):
         allgs = []
         for asource in sourcelist:
             alpha, beta = asource.locs.coords_rad_single(index)
-            allgs.append(self.dn_nifits.dn_fov.fov_function(alpha,beta, wavelengths))
+            allgs.append(self.dn_nifits.dn_fov.fov_function(alpha, beta, wavelengths))
         gs = jp.concatenate(allgs, axis=-1)
         # TODO: inefficient: ideally compute only the needed one.
-        return gs[index,:,:][None, :,:]
+        return gs[index, :, :][None, :, :]
 
     def get_Is(self, xs, sourcelist=None):
         """
@@ -1719,11 +1895,10 @@ class DN_Observation(zdx.Base):
 
         """
         E = jp.einsum("woi,twim->twom", self.dn_nifits.dn_catm.M.cpx, xs)
-        I = jp.abs(E)**2
+        I = jp.abs(E) ** 2
         return I
 
-    def get_KIs(self,
-                    Iarray:jp.ndarray):
+    def get_KIs(self, Iarray: jp.ndarray):
         r"""
         Get the prost-processed observable from an array of output intensities. The
         post-processing matrix K is taken from ``self.nifits.ni_kmat.K``
@@ -1735,12 +1910,12 @@ class DN_Observation(zdx.Base):
             The vector :math:`\boldsymbol{\kappa} = \mathbf{K}\cdot\mathbf{I}`
 
         """
-        KI = jp.einsum("k o, t w o m -> t w k m", self.dn_nifits.dn_kmat.K[:,:], Iarray)
+        KI = jp.einsum(
+            "k o, t w o m -> t w k m", self.dn_nifits.dn_kmat.K[:, :], Iarray
+        )
         return KI
 
-
-    def get_all_flux(self,sourcelist,
-                        kernels=False):
+    def get_all_flux(self, sourcelist, kernels=False):
         """
         Compute the transmission map for an array of coordinates. The map can be seen
         as equivalent collecting power expressed in [m^2] for each point sampled so as
@@ -1763,18 +1938,18 @@ class DN_Observation(zdx.Base):
         # The phasor from the incidence on the array:
         xs = self.geometric_phasor(sourcelist)
         # print("xs", xs)
-        
+
         # The phasor from the spatial filtering:
         x_inj = self.fov_function_wrapper(sourcelist)
         # print("x_inj", x_inj)
-        
+
         # The phasor from the internal modulation
         # x_mod = self.nifits.ni_mod.all_phasors
         x_mod = self.get_modulation_phasor()
         # print("x_mod", x_mod)
-        
+
         # this is actually a collecting area
-        Es = xs * x_inj[:,:,None,:] * x_mod[:,:,:,None]
+        Es = xs * x_inj[:, :, None, :] * x_mod[:, :, :, None]
         # preIs is only the instrumental response based on source *position* only
         preIs = self.get_Is(Es)
         irrads = []
@@ -1783,14 +1958,14 @@ class DN_Observation(zdx.Base):
             irrads.append(irrad)
         irs = jp.concatenate(irrads, axis=-1)
         # Contrary to nifits backend, this is an actual I.
-        Is = preIs * irs[None,:,None,:]
+        Is = preIs * irs[None, :, None, :]
 
         if kernels:
             KIs = self.get_KIs(Is)
             return self.downsample(KIs)
         else:
             return self.downsample(Is)
-        
+
     def get_total_flux(self, sourcelist, kernels=False):
         """
         Same as `get_all_outs` but sums the contribution of all sources.
@@ -1798,10 +1973,9 @@ class DN_Observation(zdx.Base):
         z = self.get_all_outs(sourcelist, kernels=kernels)
         return jp.sum(z, axis=-1)
 
-    def get_total_single_variations(self, sourcelist,
-                                index, 
-                                errorbank: DN_ErrorBankDouble,
-                                kernels=False):
+    def get_total_single_variations(
+        self, sourcelist, index, errorbank: DN_ErrorBankDouble, kernels=False
+    ):
         """
         Compute the transmission map for an array of coordinates. The map can be seen
         as equivalent collecting power expressed in [m^2] for each point sampled so as
@@ -1824,28 +1998,40 @@ class DN_Observation(zdx.Base):
         # The phasor from the incidence on the array:
         xi = self.single_geometric_phasor(sourcelist, index)
         # print("xs", xs)
-        
+
         # The phasor from the spatial filtering:
         x_inj = self.single_fov_function_wrapper(sourcelist, index)
 
         # print("x_inj", x_inj)
-        
+
         # The phasor from the internal modulation
         # x_mod = self.nifits.ni_mod.all_phasors
         x_mod = self.get_single_clean_modulation_phasor(index)
         # print("x_mod", x_mod)
 
-        err_phas = errorbank.single_variation_phasor(self.dn_nifits.dn_wavelength.lambs, index)
-        
+        err_phas = errorbank.single_variation_phasor(
+            self.dn_nifits.dn_wavelength.lambs, index
+        )
+
         # this is actually a collecting area
-        print("xi", xi.shape,"x_inj",(x_inj.shape),"x_mod",x_mod.shape,"err_phas",err_phas.shape)
-        Is = self.get_Is(xi * x_inj[:,:,None,:] * x_mod[:,:,:,None] * err_phas[:,:,:,None])
+        print(
+            "xi",
+            xi.shape,
+            "x_inj",
+            (x_inj.shape),
+            "x_mod",
+            x_mod.shape,
+            "err_phas",
+            err_phas.shape,
+        )
+        Is = self.get_Is(
+            xi * x_inj[:, :, None, :] * x_mod[:, :, :, None] * err_phas[:, :, :, None]
+        )
         if kernels:
             KIs = self.get_KIs(Is)
             return jp.sum(self.downsample(KIs), axis=-1)
         else:
             return jp.sum(self.downsample(Is), axis=-1)
-
 
     def downsample(self, Is):
         """
@@ -1864,18 +2050,21 @@ class DN_Observation(zdx.Base):
 
         Returns
         """
-        if (self.dn_nifits.dn_dsamp is None) or (self.dn_nifits.dn_oswavelength is None):
+        if (self.dn_nifits.dn_dsamp is None) or (
+            self.dn_nifits.dn_oswavelength is None
+        ):
             return Is
-        Ids = jp.einsum("l w, t w o m -> t l o m", self.dn_nifits.dn_dsamp.D, Is )
+        Ids = jp.einsum("l w, t w o m -> t l o m", self.dn_nifits.dn_dsamp.D, Is)
         return Ids
-
 
 
 class DN_Error_Estimation(DN_Observation):
     """
-        Use this to evaluate the uncertainty on the measurements
+    Use this to evaluate the uncertainty on the measurements
     """
+
     error_phasors: DN_CPX
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         n_collectors = self.dn_nifits.n_collectors
@@ -1883,6 +2072,7 @@ class DN_Error_Estimation(DN_Observation):
 
     def aberrated_model(self):
         pass
+
 
 import types
 from types import ModuleType
@@ -1894,9 +2084,8 @@ class DN_Post(DN_Observation):
     flatshape: tuple
     fullyflatshape: tuple
     Ws: jp.ndarray
-    W_unit : units.Unit
-    
-    
+    W_unit: units.Unit
+
     """
     This variant of the backend class offers a statistically whitened alternate
     forward model with directly whitened observables by calling ``w_`` prefixed
@@ -1911,18 +2100,17 @@ class DN_Post(DN_Observation):
 
     """
 
-    def __init__(self, dn_nifits, dn_nuisance, dn_interest,
-                        error_phasor):
+    def __init__(self, dn_nifits, dn_nuisance, dn_interest, error_phasor):
         self.dn_nifits = dn_nifits
         self.nuisance = dn_nuisance
         self.interest = dn_interest
         # TODO This is named a phasor but it is actually a piston
         self.error_phasor = error_phasor
         self.create_whitening_matrix()
-        
 
-    def create_whitening_matrix(self,
-                            ):
+    def create_whitening_matrix(
+        self,
+    ):
         """
             Updates the whitening matrix:
 
@@ -1941,10 +2129,13 @@ class DN_Post(DN_Observation):
         for amat in self.dn_nifits.dn_kcov.kcov:
             Ws.append(np.linalg.inv(sqrtm(amat)))
         self.Ws = jp.array(Ws)
-        self.W_unit = self.dn_nifits.dn_kcov.unit**(-1/2)
+        self.W_unit = self.dn_nifits.dn_kcov.unit ** (-1 / 2)
         if hasattr(self.dn_nifits, "dn_kiout"):
-            self.datashape = (self.dn_nifits.dn_kiout.shape) 
-        self.flatshape = (self.dn_nifits.dn_mod.mod_phas.shape[0], self.dn_nifits.dn_kcov.kcov.shape[1])
+            self.datashape = self.dn_nifits.dn_kiout.shape
+        self.flatshape = (
+            self.dn_nifits.dn_mod.mod_phas.shape[0],
+            self.dn_nifits.dn_kcov.kcov.shape[1],
+        )
         self.fullyflatshape = np.prod(self.flatshape)
 
     def whiten_signal(self, signal):
@@ -1964,21 +2155,20 @@ class DN_Post(DN_Observation):
         full_shape = signal.shape
         # Flatten the spectral and output dimension
         flat_full_shape = (*self.flatshape, full_shape[-1])
-        flat_out = rearrange(signal, "frame wavelength output source -> frame (wavelength output) source")
+        flat_out = rearrange(
+            signal, "frame wavelength output source -> frame (wavelength output) source"
+        )
         wout = jp.einsum("f o i , f i m -> f o m", self.Ws, flat_out)
         return wout
 
-
     def w_get_all_outs(self, *args, **kwargs):
-        """
-        """
+        """ """
         output = self.get_all_outs(*args, **kwargs)
         wout_full = self.whiten_signal(output)
         return wout_full
 
     def w_get_moving_outs(self, *args, **kwargs):
-        """
-        """
+        """ """
         output = self.get_moving_outs(*args, **kwargs)
         wout_full = self.whiten_signal(output)
         return wout_full
@@ -1991,8 +2181,7 @@ class DN_Post(DN_Observation):
         """
         self.bb = BB(temperature)
 
-    def get_pfa_Te(self, signal=None,
-                        md=np):
+    def get_pfa_Te(self, signal=None, md=np):
         """
             Compute the Pfa for the energy detector test.
         Args:
@@ -2004,20 +2193,18 @@ class DN_Post(DN_Observation):
         """
         w_signal = self.whiten_signal(signal)
         wf_signal = md.flatten(w_signal)
-        pfa = 1 - ncx2.cdf(wf_signal, df=self.fullyflatshape, nc=0.)
+        pfa = 1 - ncx2.cdf(wf_signal, df=self.fullyflatshape, nc=0.0)
         return pfa
 
-    def get_pfa_Tnp(self, alphas, betas,
-                    signal=None,
-                    model_signal=None,
-                        md=np):
+    def get_pfa_Tnp(self, alphas, betas, signal=None, model_signal=None, md=np):
         """
-            Compute the Pfa for the Neyman-Pearson test.
+        Compute the Pfa for the Neyman-Pearson test.
         """
         pass
 
-
-    def get_blackbody_native(self, ):
+    def get_blackbody_native(
+        self,
+    ):
         """
         Returns:
             blackbody_spectrum: in units consistent with the native
@@ -2026,19 +2213,19 @@ class DN_Post(DN_Observation):
         # Typically given there in erg/Hz/s/sr/cm^2
         myspectral_density = self.bb(self.dn_nifits.oi_wavelength.lambs * units.m)
         # Photon_energies in J/ph
-        photon_energies = (self.dn_nifits.oi_wavelength.lambs*units.m).to(
-                            units.J, equivalencies=units.equivalencies.spectral())\
-                                / units.photon
+        photon_energies = (self.dn_nifits.oi_wavelength.lambs * units.m).to(
+            units.J, equivalencies=units.equivalencies.spectral()
+        ) / units.photon
         dnus = self.dn_nifits.oi_wavelength.dnus * (units.Hz)
         print((myspectral_density * dnus / photon_energies).unit)
         blackbody_spectrum = (myspectral_density * dnus / photon_energies).to(
-                                 self.dn_nifits.ni_iout.unit / units.sr / (units.m**2))
+            self.dn_nifits.ni_iout.unit / units.sr / (units.m**2)
+        )
         return blackbody_spectrum
 
-
-    def get_blackbody_collected(self, alphas, betas,
-                        kernels=True, whiten=True,
-                            to_si=True):
+    def get_blackbody_collected(
+        self, alphas, betas, kernels=True, whiten=True, to_si=True
+    ):
         """
             Obtain the output spectra of a blackbody at the given blackbody temperature
         Args:
@@ -2050,17 +2237,20 @@ class DN_Post(DN_Observation):
                 is not implemented yet)
             to_si: Bool (True) convert to SI units
         """
-        collecting_map_q = units.m**2 * self.get_all_outs(alphas, betas, kernels=kernels)
+        collecting_map_q = units.m**2 * self.get_all_outs(
+            alphas, betas, kernels=kernels
+        )
         blackbody_spectrum = self.get_blackbody_native()
-        collected_flux = blackbody_spectrum[None,:,None,None] \
-                                * collecting_map_q[:,:,:,:]
+        collected_flux = (
+            blackbody_spectrum[None, :, None, None] * collecting_map_q[:, :, :, :]
+        )
         if whiten:
             blackbody_signal = self.W_unit * self.whiten_signal(collected_flux)
         else:
             blackbody_signal = collected_flux
-        # collected_flux is in equivalent W / rad^2 
+        # collected_flux is in equivalent W / rad^2
         # That is a power per solid angle of source
-        
+
         if to_si:
             return blackbody_signal.to(blackbody_signal.unit.to_system(units.si)[0])
         else:
@@ -2080,11 +2270,16 @@ class DN_Post(DN_Observation):
         x = kappa.flatten()
         return x.T.dot(x)
 
-    def get_pdet_te(self, alphas, betas,
-                    solid_angle,
-                    kernels=True, pfa=0.046,
-                    whiten=True,
-                    temperature=None):
+    def get_pdet_te(
+        self,
+        alphas,
+        betas,
+        solid_angle,
+        kernels=True,
+        pfa=0.046,
+        whiten=True,
+        temperature=None,
+    ):
         """
         pfa:
         * 1 sigma: 0.32
@@ -2093,22 +2288,28 @@ class DN_Post(DN_Observation):
         """
         if temperature is not None:
             self.add_blackbody(temperature)
-        ref_spectrum = solid_angle * self.get_blackbody_collected(alphas, betas,
-                                                    kernels=kernels,
-                                                    whiten=True,
-                                                    to_si=True)
+        ref_spectrum = solid_angle * self.get_blackbody_collected(
+            alphas, betas, kernels=kernels, whiten=True, to_si=True
+        )
         print(ref_spectrum.unit)
-        threshold = ncx2.ppf(1-pfa, df=self.fullyflatshape, nc=0.)
+        threshold = ncx2.ppf(1 - pfa, df=self.fullyflatshape, nc=0.0)
         x = ref_spectrum.reshape(-1, 1000)
         xTx = np.einsum("o m , o m -> m", x, x)
         pdet_Pfa = 1 - ncx2.cdf(threshold, self.fullyflatshape, xTx)
         return pdet_Pfa
 
-    def get_sensitivity_te(self, alphas, betas,
-                    kernels=True,
-                    temperature=None, pfa=0.046, pdet=0.90,
-                    distance=None, radius_unit=units.Rjup,
-                    md=np):
+    def get_sensitivity_te(
+        self,
+        alphas,
+        betas,
+        kernels=True,
+        temperature=None,
+        pfa=0.046,
+        pdet=0.90,
+        distance=None,
+        radius_unit=units.Rjup,
+        md=np,
+    ):
         """
         .. code-block:: python
 
@@ -2128,21 +2329,23 @@ class DN_Post(DN_Observation):
             plt.show()
         """
         from scipy.optimize import leastsq
+
         if temperature is not None:
             self.add_blackbody(temperature)
-        ref_spectrum = self.get_blackbody_collected(alphas=alphas,betas=betas,
-                                                    kernels=kernels, whiten=True,
-                                                    to_si=True)
+        ref_spectrum = self.get_blackbody_collected(
+            alphas=alphas, betas=betas, kernels=kernels, whiten=True, to_si=True
+        )
         print("Ref spectrum unit: ", ref_spectrum.unit)
-        threshold = ncx2.ppf(1-pfa, df=self.fullyflatshape, nc=0.)
+        threshold = ncx2.ppf(1 - pfa, df=self.fullyflatshape, nc=0.0)
         x = (ref_spectrum).reshape((-1, ref_spectrum.shape[-1]))
         print("Ref signal (x) unit: ", x.unit)
         print("Ref signal (x) shape: ", x.shape)
         xtx = md.einsum("m i, i m -> m", x.T, x)
         lambda0 = 1.0e-3 * self.fullyflatshape
         # The solution lambda is the x^T.x value satisfying Pdet and Pfa
-        sol = leastsq(residual_pdet_Te, lambda0, 
-                        args=(threshold, self.fullyflatshape, pdet))# AKA lambda
+        sol = leastsq(
+            residual_pdet_Te, lambda0, args=(threshold, self.fullyflatshape, pdet)
+        )  # AKA lambda
         lamb = sol[0][0]
         # Concatenate the wavelengths
         lim_solid_angle = np.sqrt(lamb) / np.sqrt(xtx)
@@ -2150,8 +2353,10 @@ class DN_Post(DN_Observation):
             return lim_solid_angle
         elif isinstance(distance, units.Quantity):
             dist_converted = distance.to(radius_unit)
-            lim_radius = dist_converted*md.sqrt(lim_solid_angle/md.pi)
-            return lim_radius.to(radius_unit, equivalencies=units.equivalencies.dimensionless_angles())
+            lim_radius = dist_converted * md.sqrt(lim_solid_angle / md.pi)
+            return lim_radius.to(
+                radius_unit, equivalencies=units.equivalencies.dimensionless_angles()
+            )
 
     def get_Te(self):
         """
@@ -2167,11 +2372,16 @@ class DN_Post(DN_Observation):
         x = kappa.flatten()
         return x.T.dot(x)
 
-    def get_pdet_te(self, alphas, betas,
-                    solid_angle,
-                    kernels=True, pfa=0.046,
-                    whiten=True,
-                    temperature=None):
+    def get_pdet_te(
+        self,
+        alphas,
+        betas,
+        solid_angle,
+        kernels=True,
+        pfa=0.046,
+        whiten=True,
+        temperature=None,
+    ):
         """
         pfa:
         * 1 sigma: 0.32
@@ -2180,22 +2390,28 @@ class DN_Post(DN_Observation):
         """
         if temperature is not None:
             self.add_blackbody(temperature)
-        ref_spectrum = solid_angle * self.get_blackbody_collected(alphas, betas,
-                                                    kernels=kernels,
-                                                    whiten=True,
-                                                    to_si=True)
+        ref_spectrum = solid_angle * self.get_blackbody_collected(
+            alphas, betas, kernels=kernels, whiten=True, to_si=True
+        )
         print(ref_spectrum.unit)
-        threshold = ncx2.ppf(1-pfa, df=self.fullyflatshape, nc=0.)
+        threshold = ncx2.ppf(1 - pfa, df=self.fullyflatshape, nc=0.0)
         x = ref_spectrum.reshape(-1, 1000)
         xTx = np.einsum("o m , o m -> m", x, x)
         pdet_Pfa = 1 - ncx2.cdf(threshold, self.fullyflatshape, xTx)
         return pdet_Pfa
 
-    def get_sensitivity_te(self, alphas, betas,
-                    kernels=True,
-                    temperature=None, pfa=0.046, pdet=0.90,
-                    distance=None, radius_unit=units.Rjup,
-                    md=np):
+    def get_sensitivity_te(
+        self,
+        alphas,
+        betas,
+        kernels=True,
+        temperature=None,
+        pfa=0.046,
+        pdet=0.90,
+        distance=None,
+        radius_unit=units.Rjup,
+        md=np,
+    ):
         """
         .. code-block:: python
 
@@ -2215,21 +2431,23 @@ class DN_Post(DN_Observation):
             plt.show()
         """
         from scipy.optimize import leastsq
+
         if temperature is not None:
             self.add_blackbody(temperature)
-        ref_spectrum = self.get_blackbody_collected(alphas=alphas,betas=betas,
-                                                    kernels=kernels, whiten=True,
-                                                    to_si=True)
+        ref_spectrum = self.get_blackbody_collected(
+            alphas=alphas, betas=betas, kernels=kernels, whiten=True, to_si=True
+        )
         print("Ref spectrum unit: ", ref_spectrum.unit)
-        threshold = ncx2.ppf(1-pfa, df=self.fullyflatshape, nc=0.)
+        threshold = ncx2.ppf(1 - pfa, df=self.fullyflatshape, nc=0.0)
         x = (ref_spectrum).reshape((-1, ref_spectrum.shape[-1]))
         print("Ref signal (x) unit: ", x.unit)
         print("Ref signal (x) shape: ", x.shape)
         xtx = md.einsum("m i, i m -> m", x.T, x)
         lambda0 = 1.0e-3 * self.fullyflatshape
         # The solution lambda is the x^T.x value satisfying Pdet and Pfa
-        sol = leastsq(residual_pdet_Te, lambda0, 
-                        args=(threshold, self.fullyflatshape, pdet))# AKA lambda
+        sol = leastsq(
+            residual_pdet_Te, lambda0, args=(threshold, self.fullyflatshape, pdet)
+        )  # AKA lambda
         lamb = sol[0][0]
         # Concatenate the wavelengths
         lim_solid_angle = np.sqrt(lamb) / np.sqrt(xtx)
@@ -2237,23 +2455,25 @@ class DN_Post(DN_Observation):
             return lim_solid_angle
         elif isinstance(distance, units.Quantity):
             dist_converted = distance.to(radius_unit)
-            lim_radius = dist_converted*md.sqrt(lim_solid_angle/md.pi)
-            return lim_radius.to(radius_unit, equivalencies=units.equivalencies.dimensionless_angles())
-
+            lim_radius = dist_converted * md.sqrt(lim_solid_angle / md.pi)
+            return lim_radius.to(
+                radius_unit, equivalencies=units.equivalencies.dimensionless_angles()
+            )
 
     def evalutate_single_covariance(self, sourcelist, index, kernels=True):
         errorbank = self.error_phasor
         if not isinstance(self.error_phasor, DN_ErrorBankDouble):
             raise NotImplementedError
-        outs = self.get_total_single_variations(sourcelist, index,
-                                            errorbank=self.error_phasor,
-                                            kernels=kernels)
+        outs = self.get_total_single_variations(
+            sourcelist, index, errorbank=self.error_phasor, kernels=kernels
+        )
+
 
 from kernuller import VLTI
 
 nott_arg_dict = {
-    "teldiam":8.2,
-    "statlocs_":VLTI,
+    "teldiam": 8.2,
+    "statlocs_": VLTI,
 }
 
 """
@@ -2265,13 +2485,22 @@ nott_arg_dict = {
 
 """
 
+
 class CalibSetup(DN_Observation):
     var_vec: DN_NOTT_LDC_series
     background: jp.ndarray
     variance: jp.ndarray
-    def __init__(self, dn_nifits, dn_nuisance, dn_interest,
-                        error_phasor, var_vec, background,
-                        variance):
+
+    def __init__(
+        self,
+        dn_nifits,
+        dn_nuisance,
+        dn_interest,
+        error_phasor,
+        var_vec,
+        background,
+        variance,
+    ):
         self.dn_nifits = dn_nifits
         self.nuisance = dn_nuisance
         self.interest = dn_interest
@@ -2280,7 +2509,6 @@ class CalibSetup(DN_Observation):
         self.var_vec = var_vec
         self.background = background
         self.variance = variance
-
 
     @classmethod
     def from_probe(cls, series, arg_dict, dn_nifits):
@@ -2292,7 +2520,8 @@ class CalibSetup(DN_Observation):
         ##
         return
 
-    def compile_var_vec(self,
+    def compile_var_vec(
+        self,
         app_index=None,
         dt=None,
         daytime=None,
@@ -2300,21 +2529,23 @@ class CalibSetup(DN_Observation):
         dateobs=None,
         ap_xy=None,
         col_ar=None,
-        fov_index=None
+        fov_index=None,
     ):
         import astropy.units as units
+
         mylen = len(self.var_vec)
         ntel = self.dn_nifits.dn_catm.M.shape[1]
         lambs = self.dn_nifits.dn_wavelength.lambs
-        times_relative = dt*jp.arange(mylen)
+        times_relative = dt * jp.arange(mylen)
         anapp_index = jp.arange(ntel)
         int_times = dt * jp.ones(mylen)
         if dateobs is not None:
             from astropy.time import Time
+
             dateobs = Time(dateobs) + times_relative * units.s
         int_time = dt * jp.ones(mylen)
-        ap_xy = self.dn_nifits.dn_mod.ap_xy[0,:,:] * jp.ones(mylen)[:,None,None]
-        col_ar = self.dn_nifits.dn_mod.col_ar[0,:] * jp.ones(mylen)[:,None]
+        ap_xy = self.dn_nifits.dn_mod.ap_xy[0, :, :] * jp.ones(mylen)[:, None, None]
+        col_ar = self.dn_nifits.dn_mod.col_ar[0, :] * jp.ones(mylen)[:, None]
         fov_index = self.dn_nifits.dn_mod.fov_index[0] * jp.ones(mylen)
         entries = {
             "time": times_relative,
@@ -2322,42 +2553,47 @@ class CalibSetup(DN_Observation):
             "mod_phas": self.var_vec.phasor(lambs),
             "ap_xy": ap_xy,
             "col_ar": col_ar,
-            "fov_index": fov_index
+            "fov_index": fov_index,
         }
         self.dn_nifits = self.dn_nifits.dn_mod.update(entries)
 
-    def update_piezo2varvec(self, probe_microns: Quantity,
-                            amplitude : jp.array,
-                            **kwargs):
+    def update_piezo2varvec(
+        self, probe_microns: Quantity, amplitude: jp.array, **kwargs
+    ):
         """
             Returns an updated `CalibSetup` with the var_vec updated
         from the probe.
         """
         probe_m = probe_microns.to(units.m).value
-        myldcs = [DN_NOTT_LDC(piston=aprobe,
-                    amplitude=amplitude,
-                    **kwargs) for aprobe in probe_m]
+        myldcs = [
+            DN_NOTT_LDC(piston=aprobe, amplitude=amplitude, **kwargs)
+            for aprobe in probe_m
+        ]
         myldc_list = DN_NOTT_LDC_series(myldcs, offset=jp.zeros(len(myldcs)))
         return {"var_vec": myldc_list}
 
-        
     def signal_outs_nuisance(self, verbose=False):
         """
         Residual of observation with all outputs.
         """
         outs_model = self.get_total_outs([self.nuisance], kernels=False)
-        res = jp.sum((outs_model + self.background[None,:,:] )**2/ self.variance)
+        res = jp.sum((outs_model + self.background[None, :, :]) ** 2 / self.variance)
         if verbose:
-            return outs_model + self.background[None,:,:], self.dn_nifits.dn_iout.iout
+            return outs_model + self.background[None, :, :], self.dn_nifits.dn_iout.iout
         return res
+
     def residual_outs_nuisance(self, verbose=False):
         """
         Residual of observation with all outputs.
         """
         outs_model = self.get_total_outs([self.nuisance], kernels=False)
-        res = jp.sum((outs_model + self.background[None,:,:] - self.dn_nifits.dn_iout.iout)**2/ self.variance)
+        res = jp.sum(
+            (outs_model + self.background[None, :, :] - self.dn_nifits.dn_iout.iout)
+            ** 2
+            / self.variance
+        )
         if verbose:
-            return outs_model + self.background[None,:,:], self.dn_nifits.dn_iout.iout
+            return outs_model + self.background[None, :, :], self.dn_nifits.dn_iout.iout
         return res
 
     def residual_outs_nuisance_outputs(self, output, verbose=False):
@@ -2365,14 +2601,19 @@ class CalibSetup(DN_Observation):
         Residual of observation with all outputs.
         """
         outs_model = self.get_total_outs([self.nuisance], kernels=False)
-        res = jp.sum((outs_model + self.background[None,:,:] - output)**2/ self.variance)
+        res = jp.sum(
+            (outs_model + self.background[None, :, :] - output) ** 2 / self.variance
+        )
         if verbose:
-            return outs_model + self.background[None,:,:], self.dn_nifits.dn_iout.iout
+            return outs_model + self.background[None, :, :], self.dn_nifits.dn_iout.iout
         return res
 
     @classmethod
-    def create_nifits(cls, ):
+    def create_nifits(
+        cls,
+    ):
         pass
+
 
 def full_hadamard_probe(ntel, amp, steps=5, bidir=False):
     mod_shutters = shutter_probe(ntel)
@@ -2380,27 +2621,30 @@ def full_hadamard_probe(ntel, amp, steps=5, bidir=False):
     grad_probe = graduify(base_probe, steps, bidir=bidir)
     return mod_shutters, grad_probe
 
+
 def hadamard_modulation(ntel, amp, drop_common=True):
     """
-    Returns a hadamard matrix of given 
+    Returns a hadamard matrix of given
     """
     import scipy as scp
+
     mat = scp.linalg.hadamard(ntel)
     if drop_common:
-        mat = mat[1:,:]
-    return mat*amp
+        mat = mat[1:, :]
+    return mat * amp
+
 
 def shutter_probe(ntel):
-    mod_shutters = jp.eye(ntel+1, ntel)
+    mod_shutters = jp.eye(ntel + 1, ntel)
     mod_shutters = jp.roll(mod_shutters, 1, axis=0)
     return mod_shutters
 
 
 def graduify(matrix, nsteps, bidir=False, append_zeros=0):
     if bidir:
-        multipliers = jp.linspace(-1,1, nsteps)
+        multipliers = jp.linspace(-1, 1, nsteps)
     else:
-        multipliers = jp.linspace(0,1,nsteps)
+        multipliers = jp.linspace(0, 1, nsteps)
     newrows = []
     for arow in matrix:
         for amult in multipliers:
@@ -2410,10 +2654,9 @@ def graduify(matrix, nsteps, bidir=False, append_zeros=0):
 
 
 def randomized_probe(n, ntel=4, scale=1.0e-6, func=np.random.normal):
-    mat = func(size=(n,ntel), scale=scale)
+    mat = func(size=(n, ntel), scale=scale)
     return mat
-    
-    
+
 
 """
 TODO:
@@ -2472,36 +2715,45 @@ DN_Observation
 """
 
 
-
 colordict = {
     "CalibSetup": "blue",
-    "DN_CPX":"crimson",
-    "DN_CPX_absangle":"darkorange",
-    "DN_NIFITS":"green",
-    "DN_WAVELENGTH":"black",
-    "DN_CATM":"purple",
-    "DN_ARRAY":"grey",
-    "DN_MOD":"darkmagenta",
-    "DN_FOV":"darkblue",
-    "DN_FOV_diam_gau_rad":"darkblue",
-    "DN_PointCollection":"olivedrab",
-    "DN_BB":"firebrick",
-    "DN_Source_BB":"firebrick1",
-    "SourceList":"goldenrod",
-    "DN_ErrorPhasorPistonPointing":"lightcoral",
-    "DN_NOTT_LDC":"limegreen",
-    "DN_NOTT_LDC_series":"forestgreen",
-    "DN_ErrorBankDouble":"lightsalmon",
-    "DN_Observation":"darkcyan",
-    "DN_Post":"orchid",
+    "DN_CPX": "crimson",
+    "DN_CPX_absangle": "darkorange",
+    "DN_NIFITS": "green",
+    "DN_WAVELENGTH": "black",
+    "DN_CATM": "purple",
+    "DN_ARRAY": "grey",
+    "DN_MOD": "darkmagenta",
+    "DN_FOV": "darkblue",
+    "DN_FOV_diam_gau_rad": "darkblue",
+    "DN_PointCollection": "olivedrab",
+    "DN_BB": "firebrick",
+    "DN_Source_BB": "firebrick1",
+    "SourceList": "goldenrod",
+    "DN_ErrorPhasorPistonPointing": "lightcoral",
+    "DN_NOTT_LDC": "limegreen",
+    "DN_NOTT_LDC_series": "forestgreen",
+    "DN_ErrorBankDouble": "lightsalmon",
+    "DN_Observation": "darkcyan",
+    "DN_Post": "orchid",
 }
 
-def build_branch(myobj, aname, modules=["dnull.dnull"], thegraph=None, parent=None, verbose=False, absolute_path=False):
+
+def build_branch(
+    myobj,
+    aname,
+    modules=["dnull.dnull"],
+    thegraph=None,
+    parent=None,
+    verbose=False,
+    absolute_path=False,
+):
     from graphviz import Digraph
+
     # Get type
     if thegraph is None:
         thegraph = Digraph()
-        thegraph.graph_attr['rankdir'] = "LR"
+        thegraph.graph_attr["rankdir"] = "LR"
     if verbose:
         print("===============")
         print(f"Called for a {myobj.__class__} object, {modules},  parent: {parent}")
@@ -2548,8 +2800,14 @@ def build_branch(myobj, aname, modules=["dnull.dnull"], thegraph=None, parent=No
                 print(f"-> Calling for {akey}")
                 print(f"Class = {childobj.__class__}")
             if akey not in ["__doc__", "__module__", "__annotations__"]:
-                build_branch(childobj, akey, modules, thegraph,
-                        parent=myname, verbose=verbose,
-                        absolute_path=prefix)
+                build_branch(
+                    childobj,
+                    akey,
+                    modules,
+                    thegraph,
+                    parent=myname,
+                    verbose=verbose,
+                    absolute_path=prefix,
+                )
     if parent is None:
         return thegraph
