@@ -13,6 +13,8 @@ Main classes:
   should be mostly manipulated by the methods of DN_NIFITS
 """
 
+from matplotlib import markers
+
 from nifits.io import niio
 from nifits import backend
 
@@ -928,14 +930,36 @@ class DN_PointCollection(object):
                 z, frame_index=frame_index, wl_index=wl_index, out_index=out_index
             )
         if len(self.orig_shape) == 1:
-            plt.scatter(*self.coords, c=myframe, cmap=mycmap, s=marksize)
-            plt.gca().set_aspect("equal")
+            # Draw all points, markersize to be set later.
+            sc = plt.scatter(*self.coords, c=myframe, cmap=mycmap, s=1)
+            ax = plt.gca()
+            # Impose equal aspect ratio
+            ax.set_aspect("equal")
+            if self.shape[0] == 1:
+                # For a single point in the collection, self.extent is undefined.
+                # -> Define axes limits symmetrically around point using its radius.
+                r = float(jp.sqrt(self.ds_mas2.sum() / jp.pi))
+                cx, cy = float(self.aa[0]), float(self.bb[0])
+                ax.set_xlim(cx + r, cx - r)
+                ax.set_ylim(cy - r, cy + r)
+            fig = plt.gcf()
+            pos = ax.get_position()  # axes position as fraction of figure
+            ax_xlim = ax.get_xlim()  # current x range in mas
+            ax_width_pts = (
+                pos.width * fig.get_size_inches()[0] * 72
+            )  # Axes widths in pts (1 pt = 1/72 inch)
+            pts_per_mas = ax_width_pts / abs(
+                ax_xlim[1] - ax_xlim[0]
+            )  # Screen scale: how much pts in 1 mas?
+            # Convert ds_mas2 from mas2 to pts2
+            # Factor 4/pi to correct for matplotlib using area of bounding-box rather than circle for markersize s=
+            marksize = marksize_increase * (pts_per_mas**2) * self.ds_mas2 * (4 / jp.pi)
+            sc.set_sizes(marksize)
         else:
             plt.imshow(
                 myframe.reshape((self.orig_shape)), cmap=mycmap, extent=self.extent
             )
             plt.gca().set_aspect("equal")
-
         if colorbar:
             plt.colorbar()
         if title is True:
