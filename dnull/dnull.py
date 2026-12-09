@@ -1362,7 +1362,7 @@ class DN_Source_Base(zdx.Base):
 
     def __init__(self, locs, irradiance):
         self.locs = locs
-        self.irradiance = irradiance
+        self.airradiance = irradiance
 
 
 class DN_Source_Layered(zdx.Base):
@@ -1395,11 +1395,14 @@ from typing import Dict
 
 class DN_Source_Spectrum(zdx.Base):
     locs: DN_PointCollection
-    irradiance: jp.ndarray
+    airradiance: jp.ndarray
 
     def __init__(self, locs: DN_PointCollection, irradiance: jp.ndarray):
         self.locs = locs
-        self.irradiance = jp.asarray(irradiance, dtype=float)
+        self.airradiance = jp.asarray(irradiance, dtype=float)
+
+    def irradiance(self, nus, dnus):
+        return self.airradiance
 
 
 """
