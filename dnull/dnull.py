@@ -23,7 +23,7 @@ from pathlib import Path
 parent = Path(__file__).parent.absolute()
 
 import jax
-from jax import numpy as jp, scipy as jscipy
+from jax import numpy as jp, numpy_rank_promotion, scipy as jscipy
 import zodiax as zdx
 
 # Numpy is used to handle arays of strings.
@@ -1579,11 +1579,11 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
             mydn : a DN_NIFITS object to use for the shape of the arrays.
             D    : The main collector diameter
         """
-        nwl = mydn.dn_wavelength.lambs.shape
+        n_wl = mydn.dn_wavelength.lambs.shape
         n_frams = mydn.dn_mod.n_series
         n_inputs = mydn.dn_mod.all_phasors.shape[-1]
-        piston = jp.zeros((n_frams, n_inputs))
-        pointing = jp.zeros((n_frams, n_inputs))
+        piston = jp.zeros((n_frams, n_wl, n_inputs))
+        pointing = jp.zeros((n_frams, n_wl, n_inputs))
         D = mydn.dn_fov.D
         myobj = cls(piston=piston, pointing=pointing, D=D)
         return myobj
