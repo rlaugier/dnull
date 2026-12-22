@@ -266,6 +266,7 @@ class DN_OSWAVELENGTH(zdx.Base):
     name: str
 
     def __init__(self, lambs: jp.ndarray, dlambs: jp.ndarray, name: str):
+        self.lambs = jp.asarray(lambs, dtype=float)
         self.dlambs = jp.asarray(dlambs, dtype=float)
         self.name = name
 
