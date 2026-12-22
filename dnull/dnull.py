@@ -378,7 +378,7 @@ class DN_WKIOUT(DN_KIOUT):
         self.unit = dn_kiout.unit
 
     def whitened_kiout(self):
-        data = self.data_table["VALUE"].data
+        data = self.kiout
         full_shape = data.shape
         flat_full_shape = (full_shape[0], full_shape[1] * full_shape[2])
         flat_out = rearrange(
