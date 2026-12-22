@@ -1526,7 +1526,7 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
     pointing error and the associated chromatic injection amplitude.
     """
 
-    # Shape (n_frames, n_wls, n_inputs)
+    # Piston & Pointing shape (n_frames, n_wls, n_inputs)
     # n_frames : number of OBs
     # n_wls : number of spectral channels
     # n_inputs : number of apertures
@@ -1553,24 +1553,22 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
         $ A(\\lambda) = 1 - \\frac{4.0 D^{2} r^{2}}{\\lambda^{2}} + O\\left(r^{4}\\right) $
         """
         adrop = (
-            self.fourDsquare
-            / lambs[None, :, None] ** 2
-            * (1e-6 * self.pointing[:, None, :]) ** 2
+            self.fourDsquare / lambs[None, :, None] ** 2 * (1e-6 * self.pointing) ** 2
         )
         amp = 1 - jp.clip(adrop, 0.0, 1.0)
-        phase = self.piston[:, None, :] * 2 * jp.pi / lambs[None, :, None]
-        return amp[:, :, :] * jp.exp(1j * phase)
+        phase = self.piston * 2 * jp.pi / lambs[None, :, None]
+        return amp * jp.exp(1j * phase)
 
     def single_phasor(self, lambs, index):
         """Phasor from a single aperture."""
         adrop = (
             self.fourDsquare
-            / lambs[None, :, None] ** 2
-            * (1e-6 * self.pointing[:, None, index, :]) ** 2
+            / lambs[None, :] ** 2
+            * (1e-6 * self.pointing[:, :, index]) ** 2
         )
         amp = 1 - jp.clip(adrop, 0.0, 1.0)
-        phase = self.piston[:, None, index, :] * 2 * jp.pi / lambs[None, :, None]
-        return amp[:, :, :] * jp.exp(1j * phase)
+        phase = self.piston[:, :, index] * 2 * jp.pi / lambs[None, :]
+        return amp * jp.exp(1j * phase)
 
     @classmethod
     def no_error(cls, mydn):
