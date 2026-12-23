@@ -1795,10 +1795,10 @@ class DN_ErrorBankNSCC(zdx.Base):
 
     field             shape                          meaning
     seeds: (n_seeds, n_frames, n_wls, n_inputs) - array of floats, drawn randomly from U[0,1]
-    draw_shape:       (4, 1)                    - array of integers, shape of seeds upon drawing
+    draw_shape:       (4, 1)                    - tuple of integers, shape of seeds upon drawing
 
     parameter         shape                          meaning
-    draws:            (4, 1)                    - array of booleans, each entry corresponding to an axis of 'seeds'
+    draws:            (4, 1)                    - tuple of booleans, each entry corresponding to an axis of 'seeds'
                                                   If FAlse: do not vary seeds along this axis
                                                             populate draw_shape with "1"
                                                   If True: do vary seeds along this axis
@@ -1807,25 +1807,39 @@ class DN_ErrorBankNSCC(zdx.Base):
     """
 
     seeds: jp.ndarray
-    draw_shape: jp.ndarray
+    draw_shape: tuple
 
-    def __init__(self, mydn, n_seeds=100, draws=None, seeds=None):
+    def __init__(self, mydn, n_seeds=100, draws=None, draw_key=1, seeds=None):
         # TBD: Add piston- and pointingscale?
 
+        if draws is None:
+            draws = (True, True, True, True)
+
         if seeds is None:
+            # Fetch dimensions from mydn
             n_frames = mydn.n_frames
             n_wls = mydn.n_wl
             n_inputs = mydn.n_collectors
-            self.seeds = jp.zeros((n_seeds, n_frames, n_wls, n_inputs))
+            seeds_shape = (n_seeds, n_frames, n_wls, n_inputs)
 
-        if draws is None:
-            draws = jp.ones(4, dtype=bool)
+            # Identify over which axes the seeds should vary before drawing
+            self.draw_shape = tuple(
+                n if draw else 1 for n, draw in zip(seeds_shape, draws)
+            )
 
-        seeds_shape = jp.array(self.seeds.shape)
-        draw_shape = jp.array(
-            [seeds_shape[i] if draws[i] else 1 for i in range(len(seeds_shape))]
-        )
-        self.draw_shape = draw_shape
+            # Draw seeds (draw_shape)
+            # To do: delve more into the specifics of Jax RNG
+            mykey = jax.random.key(draw_key)
+            myseeds = jax.random.uniform(
+                mykey, shape=self.draw_shape, minval=0.0, maxval=1.0, dtype=jp.float32
+            )
+
+            # Cast to seeds_shape
+            self.seeds = jp.broadcast_to(myseeds, seeds_shape)
+
+        else:
+            self.seeds = seeds
+            self.draw_shape = (0, 0, 0, 0)  # seeds passed, do not draw
 
 
 DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing,]
