@@ -1793,16 +1793,15 @@ class DN_ErrorBankNSCC(zdx.Base):
         and offers methods to generate samples of instrumental errors from those seeds,
         following given statistical distributions.
 
-    field             shape                          meaning
-    seeds: (n_seeds, n_frames, n_wls, n_inputs) - array of floats, drawn randomly from U[0,1]
-    draw_shape:       (4, 1)                    - tuple of integers, shape of seeds upon drawing
+    field/param                  shape                                         meaning
 
-    parameter         shape                          meaning
-    draws:            (4, 1)                    - tuple of booleans, each entry corresponding to an axis of 'seeds'
-                                                  If FAlse: do not vary seeds along this axis
-                                                            populate draw_shape with "1"
-                                                  If True: do vary seeds along this axis
-                                                           populate draw_shape with length of original axis
+    seeds         (n_seeds, n_frames, n_wls, n_inputs)        array of floats, drawn randomly from U[0,1]
+    draw_shape                   (4, 1)                       tuple of integers, shape of seeds upon drawing
+    draws                        (4, 1)                       tuple of booleans, each entry corresponding to an axis of 'seeds'
+                                                              If FAlse: do not vary seeds along this axis
+                                                              populate draw_shape with "1"
+                                                              If True: do vary seeds along this axis
+                                                              populate draw_shape with length of original axis
 
     """
 
@@ -1840,6 +1839,29 @@ class DN_ErrorBankNSCC(zdx.Base):
         else:
             self.seeds = seeds
             self.draw_shape = (0, 0, 0, 0)  # seeds passed, do not draw
+
+    def err_from_seed(self, ppf):
+        """
+           This function applies a specified point percentile function (ppf)
+        to seeds (uniform numbers, quantiles) to generate a sample of errors.
+
+        Args
+        The passed ppf should only have one parameter: the quantile q
+        Parameters of the distribution itself (e.g. mu & sigma for a Gaussian) must be specified at this stage
+        and the passed ppf function must be pre-compiled with the numeric values of these parameters.
+        functools.partial is used for this purpose.
+        Note: The passed ppf must be one function, not a Jax Array of them.
+              JAX Arrays can namely only hold numerical or boolean data types (not "partial" type).
+              ! To accommodate for specific ppfs per wavelength x input pair, pre-compile the
+                partial ppf function with JAX Arrays (n_wls, n_inputs) for the distribution parameters.
+                see CalibSetupNSCC
+
+        Returns
+        The generated error samples
+        errs: (n_seeds, n_frames, n_wls, n_inputs): array of floats
+        """
+
+        return ppf(self.seeds)
 
 
 DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing,]
