@@ -1177,19 +1177,19 @@ class DN_NIFITS(zdx.Base):
 
     @property
     def n_collectors(self):
-        self.dn_catm.M.shape[2]
+        return self.dn_catm.M.shape[2]
 
     @property
     def n_outputs(self):
-        self.dn_catm.M.shape[1]
+        return self.dn_catm.M.shape[1]
 
     @property
     def n_wl(self):
-        self.dn_catm.M.shape[0]
+        return self.dn_catm.M.shape[0]
 
     @property
     def n_frames(self):
-        self.dn_mod.all_phasors.shape[0]
+        return self.dn_mod.all_phasors.shape[0]
 
 
 ext_corresp = {
@@ -1785,6 +1785,47 @@ class DN_ErrorBankDouble(zdx.Base):
         phase = pistons[index, None, :] * 2 * jp.pi / lambs[:, None]
         phasor_variants = amp * jp.exp(1j * phase)
         return phasor_variants[None, :, :]
+
+
+class DN_ErrorBankNSCC(zdx.Base):
+    """
+        A class that holds 'seeds', drawn randomly from a uniform distribution U[0,1],
+        and offers methods to generate samples of instrumental errors from those seeds,
+        following given statistical distributions.
+
+    field             shape                          meaning
+    seeds: (n_seeds, n_frames, n_wls, n_inputs) - array of floats, drawn randomly from U[0,1]
+    draw_shape:       (4, 1)                    - array of integers, shape of seeds upon drawing
+
+    parameter         shape                          meaning
+    draws:            (4, 1)                    - array of booleans, each entry corresponding to an axis of 'seeds'
+                                                  If FAlse: do not vary seeds along this axis
+                                                            populate draw_shape with "1"
+                                                  If True: do vary seeds along this axis
+                                                           populate draw_shape with length of original axis
+
+    """
+
+    seeds: jp.ndarray
+    draw_shape: jp.ndarray
+
+    def __init__(self, mydn, n_seeds=100, draws=None, seeds=None):
+        # TBD: Add piston- and pointingscale?
+
+        if seeds is None:
+            n_frames = mydn.n_frames
+            n_wls = mydn.n_wl
+            n_inputs = mydn.n_collectors
+            self.seeds = jp.zeros((n_seeds, n_frames, n_wls, n_inputs))
+
+        if draws is None:
+            draws = jp.ones(4, dtype=bool)
+
+        seeds_shape = jp.array(self.seeds.shape)
+        draw_shape = jp.array(
+            [seeds_shape[i] if draws[i] else 1 for i in range(len(seeds_shape))]
+        )
+        self.draw_shape = draw_shape
 
 
 DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing,]
