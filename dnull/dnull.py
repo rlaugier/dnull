@@ -26,6 +26,8 @@ import jax
 from jax import numpy as jp, numpy_rank_promotion, scipy as jscipy
 import zodiax as zdx
 
+from functools import partial
+
 # Numpy is used to handle arays of strings.
 import numpy as np
 
@@ -1412,7 +1414,7 @@ as `.locs` and a `.irradiance` as a property.
     * DN_Observation typically has a List of DN_Sources for `.nuisance`
 and a list of DN_Sources for `.interest`
 """
-DN_Source = Union[DN_Source_Spectrum]
+DN_Source = Union[DN_Source_BB, DN_Source_Spectrum]
 
 
 class SourceList(zdx.Base):
@@ -1579,7 +1581,7 @@ class DN_ErrorPhasorPistonPointing(zdx.Base):
             mydn : a DN_NIFITS object to use for the shape of the arrays.
             D    : The main collector diameter
         """
-        n_wl = mydn.dn_wavelength.lambs.shape
+        n_wl = mydn.dn_wavelength.lambs.shape[0]
         n_frams = mydn.dn_mod.n_series
         n_inputs = mydn.dn_mod.all_phasors.shape[-1]
         piston = jp.zeros((n_frams, n_wl, n_inputs))
@@ -1830,7 +1832,11 @@ class DN_ErrorBankNSCC(zdx.Base):
             # To do: delve more into the specifics of Jax RNG
             mykey = jax.random.key(draw_key)
             myseeds = jax.random.uniform(
-                mykey, shape=self.draw_shape, minval=0.0, maxval=1.0, dtype=jp.float32
+                mykey,
+                shape=self.draw_shape,
+                minval=1e-7,
+                maxval=1 - 1e-7,
+                dtype=jp.float32,
             )
 
             # Cast to seeds_shape
@@ -1869,16 +1875,40 @@ DN_ErrorPhasorType = Union[DN_ErrorPhasorPistonPointing,]
 
 class DN_Observation(zdx.Base):
     dn_nifits: DN_NIFITS
-    nuisance: SourceList
-    interest: SourceList
-    error_phasor: DN_ErrorPhasorType
+    nuisance: list[DN_Source]
+    interest: list[DN_Source]
+    error_phasor: DN_ErrorPhasorPistonPointing
+    pistonbank: DN_ErrorBankNSCC
+    pointingbank: DN_ErrorBankNSCC
 
-    def __init__(self, dn_nifits, dn_nuisance, dn_interest, error_phasor):
+    def __init__(
+        self,
+        dn_nifits,
+        dn_nuisance,
+        dn_interest,
+        dn_errorphasor=None,
+        dn_errorbankpiston=None,
+        dn_errorbankpointing=None,
+    ):
         self.dn_nifits = dn_nifits
         self.nuisance = dn_nuisance
         self.interest = dn_interest
-        # TODO This is named a phasor but it is actually a piston
-        self.error_phasor = error_phasor
+        self.error_phasor = dn_errorphasor
+        self.pistonbank = dn_errorbankpiston
+        self.pointingbank = dn_errorbankpointing
+
+    def _phasor_from_errors(self, piston, pointing):
+        """
+           A functioin that returns one DN_ErrorPhasorPistonPointing object,
+        for given piston and pointing errors
+        Used to get the error phasor for one seed of the piston/pointing ErrorBanks.
+
+        Params
+        piston: (n_frames, n_wls, n_inputs) - array of floats
+        pointing: (n_frames, n_wls, n_inputs) - arrya of floats
+
+        """
+        return DN_ErrorPhasorPistonPointing(piston, pointing, self.dn_nifits.dn_fov.D)
 
     def geometric_phasor(self, sourcelist, irrad=False):
         """
@@ -2072,6 +2102,41 @@ class DN_Observation(zdx.Base):
             return self.downsample(KIs)
         else:
             return self.downsample(Is)
+
+    def get_all_flux_seeds(
+        self, ppf_piston, ppf_pointing, sourcelist=None, kernels=False, batch_size=100
+    ):
+        """
+           Analogue to get_all_flux, designed for use in NSCC fitting.
+        Uses the passed point percentile functions (ppfs) to generate samples of piston and pointing errors,
+        from their respective ErrorBanks.
+        Creates an ErrorPhasorPistonPointing object for each seed, passing the
+        sampled piston and pointing errors at that seed.
+        Sets the .error_phasor field to the ErrorPhasorPistonPointing of the current seed.
+        Run the forward model for the current seed.
+        Repeat over all seeds.
+        This repitition is facilitated by jax.lax.map (running over leading axis (lax), which is the seed axis).
+        """
+
+        if sourcelist is None:
+            sourcelist = self.interest
+            print("No sourcelist specified, defaulting to DN_Observation.interest.")
+
+        # Both (n_seeds, n_frames, n_wls, n_inputs)
+        pistons = self.pistonbank.err_from_seed(ppf_piston)
+        pointings = self.pointingbank.err_from_seed(ppf_pointing)
+
+        def get_all_flux_single_seed(errors):
+            phasor = self._phasor_from_errors(*errors)
+            # Make copy of current DN_Observation object wiith new phasor
+            # Inherits from zdx.base.set method
+            dnobs = self.set("error_phasor", phasor)
+            return dnobs.get_all_flux(sourcelist, kernels=kernels)
+
+        # batch_size determines how much seeds are handled at once by jax
+        return jax.lax.map(
+            get_all_flux_single_seed, (pistons, pointings), batch_size=batch_size
+        )
 
     def get_total_flux(self, sourcelist, kernels=False):
         """
