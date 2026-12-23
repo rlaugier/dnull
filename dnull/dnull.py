@@ -2272,12 +2272,23 @@ class DN_Post(DN_Observation):
 
     """
 
-    def __init__(self, dn_nifits, dn_nuisance, dn_interest, error_phasor):
-        self.dn_nifits = dn_nifits
-        self.nuisance = dn_nuisance
-        self.interest = dn_interest
-        # TODO This is named a phasor but it is actually a piston
-        self.error_phasor = error_phasor
+    def __init__(
+        self,
+        dn_nifits,
+        dn_nuisance,
+        dn_interest,
+        error_phasor=None,
+        dn_errorbankpiston=None,
+        dn_errorbankpointing=None,
+    ):
+        super().__init__(
+            dn_nifits,
+            dn_nuisance,
+            dn_interest,
+            error_phasor,
+            dn_errorbankpiston,
+            dn_errorbankpointing,
+        )
         self.create_whitening_matrix()
 
     def create_whitening_matrix(
@@ -2672,12 +2683,17 @@ class CalibSetup(DN_Observation):
         var_vec,
         background,
         variance,
+        dn_errorbankpiston,
+        dn_errorbankpointing,
     ):
-        self.dn_nifits = dn_nifits
-        self.nuisance = dn_nuisance
-        self.interest = dn_interest
-        # TODO This is named a phasor but it is actually a piston
-        self.error_phasor = error_phasor
+        super().__init__(
+            dn_nifits,
+            dn_nuisance,
+            dn_interest,
+            error_phasor,
+            dn_errorbankpiston,
+            dn_errorbankpointing,
+        )
         self.var_vec = var_vec
         self.background = background
         self.variance = variance
