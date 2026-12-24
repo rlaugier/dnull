@@ -2169,6 +2169,10 @@ class DN_Observation(zdx.Base):
           Hence why result is created as a np.array.
           > see "path" parameter.
 
+        Performance:
+        user 1.16 s, sys: 1.15 s, total: 2.3 s, Wall time: 3.04 s
+        on NVIDIA RTX PRO 2000 Blackwell 8192 MiB
+
         """
 
         if sourcelist is None:
@@ -2258,6 +2262,10 @@ class DN_Observation(zdx.Base):
         (n_seeds, n-frames, n_wls, n_outputs)
 
         see get_all_flux_seeds for further notes / code comments.
+
+        Performance:
+        24/12/2026: user 345 ms, sys: 45.8 ms, total: 391 ms, Wall time: 222 ms on
+                    NVIDIA RTX PRO 2000 Blackwell 8192 MiB
 
         """
 
