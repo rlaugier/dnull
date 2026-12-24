@@ -14,6 +14,7 @@ Main classes:
 """
 
 from matplotlib import markers
+from sympy.utilities.iterables import signed_permutations
 
 from nifits.io import niio
 from nifits import backend
@@ -1798,8 +1799,8 @@ class DN_ErrorBankNSCC(zdx.Base):
     field/param                  shape                                         meaning
 
     seeds         (n_seeds, n_frames, n_wls, n_inputs)        array of floats, drawn randomly from U[0,1]
-    draw_shape                   (4, 1)                       tuple of integers, shape of seeds upon drawing
-    draws                        (4, 1)                       tuple of booleans, each entry corresponding to an axis of 'seeds'
+    draw_shape                   (4)                          tuple of integers, shape of seeds upon drawing
+    draws                        (4)                          tuple of booleans, each entry corresponding to an axis of 'seeds'
                                                               If FAlse: do not vary seeds along this axis
                                                               populate draw_shape with "1"
                                                               If True: do vary seeds along this axis
@@ -1890,8 +1891,8 @@ class DN_Observation(zdx.Base):
     def __init__(
         self,
         dn_nifits,
-        dn_nuisance,
-        dn_interest,
+        dn_nuisance=None,
+        dn_interest=None,
         dn_errorphasor=None,
         dn_errorbankpiston=None,
         dn_errorbankpointing=None,
@@ -2170,9 +2171,12 @@ class DN_Observation(zdx.Base):
           > see "path" parameter.
 
         Performance:
-        user 1.16 s, sys: 1.15 s, total: 2.3 s, Wall time: 3.04 s
+        24/12/2026: user 1.16 s, sys: 1.15 s, total: 2.3 s, Wall time: 3.04 s
         on NVIDIA RTX PRO 2000 Blackwell 8192 MiB
-
+        For n_seeds=100
+            n_frames=20
+            n_wls=7
+            n_points=10002
         """
 
         if sourcelist is None:
@@ -2266,13 +2270,16 @@ class DN_Observation(zdx.Base):
         Performance:
         24/12/2026: user 345 ms, sys: 45.8 ms, total: 391 ms, Wall time: 222 ms on
                     NVIDIA RTX PRO 2000 Blackwell 8192 MiB
-
+        For n_seeds=100
+            n_frames=20
+            n_wls=7
+            n_points=10002
         """
 
         if sourcelist is None:
             sourcelist = self.interest + self.nuisance
             print(
-                "No sourcelist specified, defaulting to DN_Observation.interesrt + -.nuisance."
+                "No sourcelist specified, defaulting to DN_Observation.interest and -.nuisance."
             )
 
         pistons = self.pistonbank.err_from_seed(ppf_piston)
@@ -2959,6 +2966,28 @@ class CalibSetup(DN_Observation):
         cls,
     ):
         pass
+
+
+class CalibSetupNSCC(DN_Observation):
+    def __init__(
+        self,
+        dn_nifits,
+        dn_nuisance=None,
+        dn_interest=None,
+        dn_errorbankpiston=None,
+        dn_errorbankpointing=None,
+    ):
+        super().__init__(
+            dn_nifits,
+            dn_nuisance,
+            dn_interest,
+            None,
+            dn_errorbankpiston,
+            dn_errorbankpointing,
+        )
+
+    def get_gaussian_ppf(self, mus, sigmas):
+        return partial(jscipy.stats.norm.ppf, loc=mus, scale=sigmas)
 
 
 def full_hadamard_probe(ntel, amp, steps=5, bidir=False):
