@@ -1858,9 +1858,15 @@ class DN_ErrorBankNSCC(zdx.Base):
         functools.partial is used for this purpose.
         Note: The passed ppf must be one function, not a Jax Array of them.
               JAX Arrays can namely only hold numerical or boolean data types (not "partial" type).
-              ! To accommodate for specific ppfs per wavelength x input pair, pre-compile the
-                partial ppf function with JAX Arrays (n_wls, n_inputs) for the distribution parameters.
+              ! To accommodate for specific ppfs per wavelength x input pair, fix the distribution parameters of
+                the partial ppf function with JAX Arrays (n_wls, n_inputs).
                 see CalibSetupNSCC
+        Note2: The use of .partial at this level of the software is deliberate.
+               This method is namely deliberately kept separated from the get_..._flux_single_seed calls,
+               where JIT is used across batches of seeds. Note how the error samples are computed before the JIT function.
+               JIT namely does not accept .partial objects as function arguments.
+               If it is needed, can use jax.tree_util.Partial, which is accepted by JIT.
+               Might be needed in outer fitting loop, over n_realiz.
 
         Returns
         The generated error samples
@@ -2104,46 +2110,190 @@ class DN_Observation(zdx.Base):
             return self.downsample(Is)
 
     def get_all_flux_seeds(
-        self, ppf_piston, ppf_pointing, sourcelist=None, kernels=False, batch_size=100
+        self,
+        ppf_piston,
+        ppf_pointing,
+        sourcelist=None,
+        kernels=False,
+        batch_size=10,
+        path=None,
     ):
         """
-           Analogue to get_all_flux, designed for use in NSCC fitting.
-        Uses the passed point percentile functions (ppfs) to generate samples of piston and pointing errors,
-        from their respective ErrorBanks.
-        Creates an ErrorPhasorPistonPointing object for each seed, passing the
-        sampled piston and pointing errors at that seed.
-        Sets the .error_phasor field to the ErrorPhasorPistonPointing of the current seed.
-        Run the forward model for the current seed.
-        Repeat over all seeds.
-        This repitition is facilitated by jax.lax.map (running over leading axis (lax), which is the seed axis).
+        Descriptoin
+
+        This method is an analogue to get_all_flux specifically designed for use in NSCC fitting.
+        1] It uses the passed point percentile functions (ppf)s to generate samples of piston and pointing errors,
+        from their respective DN_ErrorBankNSCCs.
+        2] It then creates an ErrorPhasorPistonPointing object for each seed,
+        passing the piston and pointing errors sampled for that seed.
+        3] It creates a sister object of the DN_Observation object, with the .error_phasor field
+        set to the ErrorPhasorPistonPointing object of the current-handled seed.
+        4] It then runs the forward model for that current seed.
+        5] Steps 2] > 4] are repeated over all seeds and the output is returned.
+
+        Params
+        ppf_piston & ppf_pointing: functools.partial - Point-percentile functions to sample piston and pointing errors by from seeds
+        sourcelist: list[DN_Source] - Sources to simulate forward model for
+        kernels: bool - whether to apply KMAT to outputs
+        batch_size: int - how much seeds to compute at a time
+        path: str - pathname for disk writing in case output is too big for RAM
+
+        Returns
+        NumPy array
+        (n_seeds, n_frames, n_wls, n_outputs, n_points)
+
+        Notes:
+
+        * Computations that are independent of error_phasor (and thus independent of the specific seed)
+          are pre-computed for efficiency. Seed-dependent computations are passed to a JIT routine (see below).
+
+        * Just-in-time compilation on a vectorized map is used for efficiency (run=jax.jit(jax.vmap(...)))
+        1] This line only wraps the functions, nothing is computed yet.
+           First time something is computed is when 'run(batch)' is called.
+        2] Upon first call of run():
+           > Tracing: JIT runs jax.vmap() with placeholders (not with numbers)
+                      a placeholder has a dtype and a shape
+           > vmap makes sure to present each placeholder to JIT in single-seed form.
+             as such, JIT can trace efficiently.
+             vmap remembers that each operation will eventually be done on a batch of seeds
+           > Compilation via XLA then optimises for computational efficiency with a batch of seeds.
+             Passes a program to the GPU
+           > 'run()' executes the program for a given batch size.
+             This is where actual numeric values are plugged in for the first time.
+        3] The code in get-all_flux_single_seed is run only once, during the tracing step.
+           After, numeric values of subsequent batches are jusut plugged in; code is not re-run
+           Exception: if your batch size changes (e.g. the last batch of n_seeds is smaller), the code must run & compile again.
+
+        * Output array can be large in memory (especially for large n_seeds & n_points).
+          Portions (batches) of the output can be off-loaded from the GPU, to a numpy file on disk.
+          Hence why result is created as a np.array.
+          > see "path" parameter.
+
         """
 
         if sourcelist is None:
-            sourcelist = self.interest
-            print("No sourcelist specified, defaulting to DN_Observation.interest.")
+            sourcelist = self.interest + self.nuisance
+            print(
+                "No sourcelist specified, defaulting to DN_Observation.interest and -.nuisance."
+            )
 
         # Both (n_seeds, n_frames, n_wls, n_inputs)
         pistons = self.pistonbank.err_from_seed(ppf_piston)
         pointings = self.pointingbank.err_from_seed(ppf_pointing)
 
-        def get_all_flux_single_seed(errors):
-            phasor = self._phasor_from_errors(*errors)
-            # Make copy of current DN_Observation object wiith new phasor
-            # Inherits from zdx.base.set method
-            dnobs = self.set("error_phasor", phasor)
-            return dnobs.get_all_flux(sourcelist, kernels=kernels)
-
-        # batch_size determines how much seeds are handled at once by jax
-        return jax.lax.map(
-            get_all_flux_single_seed, (pistons, pointings), batch_size=batch_size
+        # ! Pre-compute everything that does not vary across seeds, for efficiency
+        #   (= geometry, spatial filtering (fov) and irradiances)
+        nus_dnus = self.dn_nifits.dn_wavelength.nus_dnus
+        irs = jp.concatenate([s.irradiance(*nus_dnus) for s in sourcelist], axis=-1)
+        # shape (n_frames, n_wls, n_inputs, n_points)
+        pre_phasor = (
+            self.geometric_phasor(sourcelist)
+            * self.fov_function_wrapper(sourcelist)[:, :, None, :]
         )
+
+        def get_all_flux_single_seed(errors):
+            err_phasor = self._phasor_from_errors(*errors)
+            dnobs = self.set("error_phasor", err_phasor)
+            Is = dnobs.get_Is(pre_phasor * dnobs.get_modulation_phasor()[:, :, :, None])
+            Is *= irs[None, :, None, :]
+            if kernels:
+                Is = dnobs.get_KIs(Is)
+            return dnobs.downsample(Is)
+
+        # see docstring 'notes'
+        run = jax.jit(jax.vmap(get_all_flux_single_seed))
+
+        n_seeds = pistons.shape[0]
+        out = None
+        for i in range(0, n_seeds, batch_size):
+            batch = (pistons[i : i + batch_size], pointings[i : i + batch_size])
+            result = np.asarray(run(batch))  # not a jax array, see docstring 'notes'
+            if out is None:
+                shape = (n_seeds, *result.shape[1:])
+                if path is None:  # keep in ram
+                    out = np.empty(shape, dtype=result.dtype)
+                else:  # write to disk
+                    out = np.lib.format.open_memmap(
+                        path, mode="w+", dtype=result.dtype, shape=shape
+                    )
+            out[i : i + len(result)] = result
+
+        if path is not None:
+            out.flush()
+        return out
 
     def get_total_flux(self, sourcelist, kernels=False):
         """
-        Same as `get_all_outs` but sums the contribution of all sources.
+        Same as `get_all_flux` but sums the contribution of all sources.
         """
-        z = self.get_all_outs(sourcelist, kernels=kernels)
+        z = self.get_all_flux(sourcelist, kernels=kernels)
         return jp.sum(z, axis=-1)
+
+    def get_total_flux_seeds(
+        self, ppf_piston, ppf_pointing, sourcelist=None, kernels=False, batch_size=10
+    ):
+        """
+        Similar working to get_all_flux_seeds but sums the contributions of all points in the sourcelist's PointCollections.
+        Summing over all points, the result of this method is typically small enough to fit on GPU memory,
+        contrary to the output of get_all_flux_seeds.
+
+        The error-independent phasors are once again pre-computed (see H) and shared for all error_phasors / seeds.
+        The modulation phasor & beam combiner (both applied in "Is = dnobs.getIs(...)") do not care about the n_points axis of H;
+        they are the same for all on-sky points.
+        ==> The modulation phasor & beam combiner act on inputs, not on points.
+        ==> We can compress the information along the n_points axis of H one time
+            and then re-use it for all seeds (efficiency boost)
+        ==> Factorise H^H = QR (QR decomposition)
+            (denotinig conjugate transpose with ^H)
+            Set G = R^H
+            G is of shape (n-frames, n_wls, n_inputs, n_inputs)
+            and has the information of all points compressed in it.
+
+        Note1: Can only do this QR decomposition becauuse we are only interested in the total flux. (over all points)
+        Note2: Must apply the irradiance before QR decomposition, because irradiance can be point-specific.
+               cannot be negative here (neither can it be physically, I suppose).
+
+        Returns
+        JAX array
+        (n_seeds, n-frames, n_wls, n_outputs)
+
+        see get_all_flux_seeds for further notes / code comments.
+
+        """
+
+        if sourcelist is None:
+            sourcelist = self.interest + self.nuisance
+            print(
+                "No sourcelist specified, defaulting to DN_Observation.interesrt + -.nuisance."
+            )
+
+        pistons = self.pistonbank.err_from_seed(ppf_piston)
+        pointings = self.pointingbank.err_from_seed(ppf_pointing)
+
+        # Independent of error_phasor & thus seed
+        nus_dnus = self.dn_nifits.dn_wavelength.nus_dnus
+        irs = jp.concatenate([s.irradiance(*nus_dnus) for s in sourcelist], axis=-1)
+        H = (
+            self.geometric_phasor(sourcelist)
+            * self.fov_function_wrapper(sourcelist)[:, :, None, :]
+            * jp.sqrt(irs)[None, :, None, :]
+        )  # (n_frames, n_wls, n_inputs, n_points)
+
+        # G G^H == H H^H, but G has n_inputs columns instead of n_points
+        R = jp.linalg.qr(H.conj().swapaxes(-1, -2), mode="r")
+        G = R.conj().swapaxes(-1, -2)
+
+        def get_total_flux_single_seed(errors):
+            phasor = self._phasor_from_errors(*errors)
+            dnobs = self.set("error_phasor", phasor)
+            Is = dnobs.get_Is(G * dnobs.get_modulation_phasor()[:, :, :, None])
+            if kernels:
+                Is = dnobs.get_KIs(Is)
+            return dnobs.downsample(Is).sum(axis=-1)  # sum over points
+
+        return jax.lax.map(
+            get_total_flux_single_seed, (pistons, pointings), batch_size=batch_size
+        )
 
     def get_total_single_variations(
         self, sourcelist, index, errorbank: DN_ErrorBankDouble, kernels=False
